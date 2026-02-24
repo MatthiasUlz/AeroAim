@@ -13,3 +13,11 @@ gowin_*.txt
 # Gowin user specific project files
 *.gprj.user
 *.user
+
+#LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.out
+*.toc
+*.synctex.gz
