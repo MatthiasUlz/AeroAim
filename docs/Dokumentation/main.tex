@@ -1,0 +1,44 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{ADS-B Empfänger auf FPGA-Basis}
+\author{Gregor Gierlinger \and Matthias Ulz}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Einleitung}
+Dieses Dokument beschreibt die Entwicklung und Integration eines autarken Hardware-Empfängers zur Erfassung von ADS-B-Daten auf 1090 MHz.
+
+% Tabellen-Caption zwingend oberhalb
+\begin{table}[h]
+    \centering
+    \caption{Zuständigkeiten im Projekt}
+    \begin{tabular}{|l|l|}
+        \hline
+        \textbf{Logischer Hauptblock} & \textbf{Verantwortlich} \\
+        \hline
+        Analoges HF-Frontend & Gregor Gierlinger \\
+        Digitale Signalverarbeitung (FPGA) & Matthias Ulz \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Analoges HF-Frontend}
+% Lagere Gregors Teil in eine separate Datei aus
+%\include{}
+
+
+\include{FPGA}
+
+
+
+\end{document}
