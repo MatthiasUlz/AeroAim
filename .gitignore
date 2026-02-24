@@ -1,0 +1,15 @@
+# Gowin EDA build and synthesis directories
+impl/
+
+# Gowin log and report files
+*.log
+*.rpt
+*.jou
+*.bak
+
+# Gowin temporary files
+gowin_*.txt
+
+# Gowin user specific project files
+*.gprj.user
+*.user
