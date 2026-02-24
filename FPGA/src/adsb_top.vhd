@@ -4,10 +4,10 @@ use ieee.numeric_std.all;
 
 entity adsb_top is
     port (
-        clk_i  : in  std_logic;
-        rst_i  : in  std_logic;
-        rx_in  : in  std_logic;
-        tx_out : out std_logic
+        clk_i  : in  std_ulogic;
+        rst_i  : in  std_ulogic;
+        rx_in  : in  std_ulogic;
+        tx_out : out std_ulogic
     );
 end adsb_top;
 
