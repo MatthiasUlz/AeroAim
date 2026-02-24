@@ -21,3 +21,6 @@ gowin_*.txt
 *.out
 *.toc
 *.synctex.gz
+
+
+*.drawio.dtmp
