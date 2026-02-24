@@ -1,0 +1,91 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Pakete für Sprache und Encoding ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+
+% --- Pakete für Layout und Formatierung ---
+\usepackage{geometry}
+\geometry{a4paper, left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{titlesec}
+
+% --- Metadaten ---
+\title{\textbf{Lastenheft und Bauplan}\\ \Large ADS-B Empfänger auf FPGA-Basis}
+\author{Gregor Gierlinger \and Matthias Ulz}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------
+\section{Zielsetzung}
+Ziel des Projekts ist die Entwicklung, der Aufbau und die Programmierung eines autarken Hardware-Empfängers zur Erfassung und Dekodierung von unverschlüsselten ADS-B-Flugzeugdaten (Automatic Dependent Surveillance-Broadcast) auf der Frequenz 1090 MHz. Die Signalverarbeitung erfolgt echtzeitfähig auf einem \textbf{Tang Nano 9k FPGA}, während die Hochfrequenz-Aufbereitung durch eine dedizierte analoge Vorstufe (Frontend) realisiert wird.
+
+% ---------------------------------------------------------
+\section{Systemarchitektur (Bauplan)}
+Das Gesamtsystem wird in zwei logische Hauptblöcke unterteilt, die hardwaretechnisch getrennt aufgebaut und anschließend integriert werden.
+
+\subsection{Analoges HF-Frontend (Hardware)}
+Dieser Block fängt das schwache 1090-MHz-Signal aus der Luft ab und wandelt es in ein für das FPGA verarbeitbares 1-Bit-Digitalsignal um.
+\begin{itemize}[noitemsep]
+    \item \textbf{Antenne:} Eine auf 1090 MHz abgestimmte Empfangsantenne.
+    \item \textbf{LNA (Low Noise Amplifier):} Ein rauscharmer HF-Verstärker zur Signalverstärkung.
+    \item \textbf{RF-Detektor (Log-Verstärker):} Z.\,B. ein AD8318-Modul, das die HF-Pulse demoduliert und als analoge Basisband-Spannung ausgibt.
+    \item \textbf{High-Speed-Komparator:} Eine Schaltung, die das Basisbandsignal mit einer Schwelle vergleicht und saubere digitale Pulse generiert.
+\end{itemize}
+
+\subsection{Digitale Signalverarbeitung (FPGA)}
+Dieser Block übernimmt die logische Auswertung des ankommenden 1-Bit-Datenstroms auf dem Tang Nano 9k.
+\begin{itemize}[noitemsep]
+    \item \textbf{Eingangsstufe (Oversampling):} Hochfrequente Abtastung des Datenstroms an einem GPIO-Pin.
+    \item \textbf{Präambel-Detektor:} Kontinuierliche Suche nach dem spezifischen Startmuster.
+    \item \textbf{Demodulator:} Extraktion der Datenbits aus der Puls-Pausen-Modulation (PPM).
+    \item \textbf{Fehlerprüfung:} Berechnung der CRC-Checksumme zur Validierung.
+    \item \textbf{Transmitter:} Ausgabe der validierten Datensätze an ein Host-System.
+\end{itemize}
+
+% ---------------------------------------------------------
+\section{Lastenheft (Anforderungen)}
+
+\subsection{Funktionale Anforderungen (Muss-Kriterien)}
+\begin{itemize}[noitemsep]
+    \item Das System \textbf{muss} HF-Signale auf der standardisierten ADS-B-Frequenz (1090 MHz) empfangen.
+    \item Die analoge Vorstufe \textbf{muss} eingehende Signale so konditionieren, dass sie vom FPGA verarbeitet werden können (Pegelkompatibilität).
+    \item Das FPGA \textbf{muss} den digitalen Datenstrom kontinuierlich abtasten und das ADS-B-Startmuster identifizieren.
+    \item Das FPGA \textbf{muss} die Nutzdaten extrahieren und deren Integrität mittels Prüfsumme (CRC) validieren.
+    \item Gültige Datensätze \textbf{müssen} über eine serielle Schnittstelle zur weiteren Auswertung ausgegeben werden.
+    \item Das System ist als reiner Empfänger auszulegen (Passivbetrieb).
+\end{itemize}
+
+\subsection{Nicht-funktionale Anforderungen}
+\begin{itemize}[noitemsep]
+    \item \textbf{Verarbeitungsgeschwindigkeit:} Die digitale Signalverarbeitung muss den 1-Mbit/s-Datenstrom echtzeitfähig handhaben, um Paketverluste zu minimieren.
+    \item \textbf{Systemarchitektur:} Das Design ist modular aufzubauen, um eine getrennte Verifikation von HF-Frontend und Digitalschaltung zu ermöglichen.
+    \item \textbf{Code-Struktur:} Der VHDL-93 Code ist nachvollziehbar zu strukturieren.
+\end{itemize}
+
+% ---------------------------------------------------------
+\section{Projektplan und Arbeitsteilung}
+Um effizient zu arbeiten, wird das Projekt in zwei Kernbereiche (Analog und Digital) aufgeteilt, die parallel entwickelt werden.
+
+\vspace{0.5cm}
+\begin{tabularx}{\textwidth}{|l|l|X|l|}
+\hline
+\textbf{Phase} & \textbf{Zeitraum} & \textbf{Fokus / Aufgaben} & \textbf{Verantwortlich} \\ \hline
+1. Konzeption & Woche 1-2 & Bauteilrecherche, Pin-Belegung, Schaltplan für Komparator. & Gregor \& Matthias \\ \hline
+2. Entwicklung & Woche 3-5 & \textbf{Analog:} Aufbau LNA, Detektor \& Komparator. Testen via Oszilloskop. & Gregor \\ 
+& & \textbf{Digital:} VHDL-Programmierung (Oversampling, State-Machine, Datenübertragung). & Matthias \\ \hline
+3. Integration & Woche 6 & Zusammenführung von Analog-Frontend und FPGA. Gemeinsames Debugging. & Gregor \& Matthias \\ \hline
+4. Validierung & Woche 7 & Testlauf und Abgleich der empfangenen Daten mit externen Quellen. & Gregor \& Matthias \\ \hline
+\end{tabularx}
+
+\end{document}
