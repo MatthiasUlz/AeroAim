@@ -11,8 +11,8 @@ entity preamble_detector is
 end entity preamble_detector;
 
 architecture rtl of preamble_detector is
-    -- 135 Bit Schieberegister fuer 5 us bei 27 MHz
-    signal sr : std_ulogic_vector(134 downto 0);
+    -- 135 Bit Schieberegister fuer 8 us bei 27 MHz
+    signal sr : std_ulogic_vector(215 downto 0);
 begin
     process(clk_i, rst_i)
     begin
@@ -21,11 +21,12 @@ begin
             preamble_detected_o <= '0';
         elsif rising_edge(clk_i) then
             -- Signal direkt weiterschieben
-            sr <= sr(133 downto 0) & data_in;
+            sr <= sr(214 downto 0) & data_in;
 
-            -- Auswertung der Signal-Historie (sr(134) ist das aelteste Bit)
-            if sr(128) = '1' and sr(101) = '1' and sr(34) = '1' and sr(7) = '1' and
-               sr(115) = '0' and sr(68) = '0' and sr(20) = '0' then
+            -- Auswertung der Signal-Historie (sr(215) ist das aelteste Bit)
+            if sr(209) = '1' and sr(182) = '1' and sr(115) = '1' and sr(88) = '1' and
+               sr(196) = '0' and sr(149) = '0' and sr(101) = '0' and 
+               sr(68)  = '0' and sr(41)  = '0' and sr(14)  = '0' then
                 preamble_detected_o <= '1';
             else
                 preamble_detected_o <= '0';
