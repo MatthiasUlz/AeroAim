@@ -1,18 +1,18 @@
 library ieee;
 use ieee.std_logic_1164.all;
 
-entity adsb_preamble_detector is
+entity preamble_detector is
     port (
-        clk_i               : in  std_logic;
-        rst_i               : in  std_logic;
-        data_in             : in  std_logic; 
-        preamble_detected_o : out std_logic
+        clk_i               : in  std_ulogic;
+        rst_i               : in  std_ulogic;
+        data_in             : in  std_ulogic; 
+        preamble_detected_o : out std_ulogic
     );
-end entity adsb_preamble_detector;
+end entity preamble_detector;
 
-architecture rtl of adsb_preamble_detector is
+architecture rtl of preamble_detector is
     -- 135 Bit Schieberegister fuer 5 us bei 27 MHz
-    signal sr : std_logic_vector(134 downto 0);
+    signal sr : std_ulogic_vector(134 downto 0);
 begin
     process(clk_i, rst_i)
     begin
