@@ -11,8 +11,8 @@ entity oversampler is
 end oversampler;
 
 architecture rtl of oversampler is
-    signal sync_ff1 : std_logic;
-    signal sync_ff2 : std_logic;
+    signal sync_ff1 : std_ulogic;
+    signal sync_ff2 : std_ulogic;
 begin
     process(clk_i)
     begin
