@@ -60,7 +60,33 @@ begin
                     end if;
                     
                 when SAMPLE_BIT =>
-                    -- Deine Logik fuer SAMPLE_BIT
+                    if cycle_cnt = G_CLKS_PER_BIT - 1 then
+                        cycle_cnt <= 0;
+                        
+                        if sample_1 = sample_2 then
+                            state <= IDLE;
+                        else
+                            shift_reg <= shift_reg(G_DATA_BITS - 2 downto 0) & sample_1;
+
+                            if bit_cnt = G_DATA_BITS - 1 then
+                                state <= DONE;
+                            else
+                                bit_cnt <= bit_cnt + 1;
+                            end if;
+                        end if;
+                    else
+                        cycle_cnt <= cycle_cnt + 1;
+                    end if;
+
+                    -- Abtastung
+                    if cycle_cnt = G_SAMPLE1_TICK then
+                        sample_1 <= data_in;
+                    end if;
+
+                    if cycle_cnt = G_SAMPLE2_TICK then
+                        sample_2 <= data_in;
+                    end if;
+                        
                     
                 when DONE =>
                     -- Deine Logik fuer DONE
