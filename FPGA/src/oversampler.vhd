@@ -14,10 +14,10 @@ architecture rtl of oversampler is
     signal sync_ff1 : std_logic;
     signal sync_ff2 : std_logic;
 begin
-    process(clk)
+    process(clk_i)
     begin
-        if rising_edge(clk) then
-            if rst = '1' then
+        if rising_edge(clk_i) then
+            if rst_i = '1' then
                 sync_ff1 <= '0';
                 sync_ff2 <= '0';
             else
@@ -27,5 +27,5 @@ begin
         end if;
     end process;
 
-    rx_sync <= sync_ff2;
+    rx_sync_o <= sync_ff2;
 end rtl;
