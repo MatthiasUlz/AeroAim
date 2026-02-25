@@ -7,5 +7,6 @@
     <FileList>
         <File path="src/adsb_top.vhd" type="file.vhdl" enable="1"/>
         <File path="src/oversampler.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/preamble_detector.vhd" type="file.vhdl" enable="1"/>
     </FileList>
 </Project>
