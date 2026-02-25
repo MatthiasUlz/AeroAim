@@ -1,0 +1,48 @@
+
+\subsection{Präambel Erkennung}
+Die Berechnung der Register-Indizes basiert auf dem zeitlichen Abstand der Puls-Mitten zum Ende der Pr\"aambel ($5\,\mu s$). Das aktuellste Bit ($t=0$) liegt bei Index 0, das \"alteste Bit ($t=5\,\mu s$) bei Index 135. 
+
+Der Index $I$ f\"ur einen Zeitpunkt $t_{\text{delay}}$ in der Vergangenheit berechnet sich bei einer Taktfrequenz von $27\,\text{MHz}$ durch:
+\begin{equation}
+    I = \text{round}(t_{\text{delay}} \cdot 27\,\text{MHz})
+\end{equation}
+
+\textbf{Erwartete Puls-Mitten (High-Pegel):}
+\begin{itemize}
+    \item \textbf{Puls 1:} Mitte bei $0{,}25\,\mu s$. Verz\"ogerung: $5{,}0\,\mu s - 0{,}25\,\mu s = 4{,}75\,\mu s$.
+    \begin{equation*}
+        I_1 = \text{round}(4{,}75 \cdot 27) = \text{round}(128{,}25) = 128
+    \end{equation*}
+    \item \textbf{Puls 2:} Mitte bei $1{,}25\,\mu s$. Verz\"ogerung: $5{,}0\,\mu s - 1{,}25\,\mu s = 3{,}75\,\mu s$.
+    \begin{equation*}
+        I_2 = \text{round}(3{,}75 \cdot 27) = \text{round}(101{,}25) = 101
+    \end{equation*}
+    \item \textbf{Puls 3:} Mitte bei $3{,}75\,\mu s$. Verz\"ogerung: $5{,}0\,\mu s - 3{,}75\,\mu s = 1{,}25\,\mu s$.
+    \begin{equation*}
+        I_3 = \text{round}(1{,}25 \cdot 27) = \text{round}(33{,}75) = 34
+    \end{equation*}
+    \item \textbf{Puls 4:} Mitte bei $4{,}75\,\mu s$. Verz\"ogerung: $5{,}0\,\mu s - 4{,}75\,\mu s = 0{,}25\,\mu s$.
+    \begin{equation*}
+        I_4 = \text{round}(0{,}25 \cdot 27) = \text{round}(6{,}75) = 7
+    \end{equation*}
+\end{itemize}
+
+\textbf{Erwartete Pausen-Mitten (Low-Pegel):}
+\begin{itemize}
+    \item \textbf{Pause 1 (zwischen P1 und P2):} Mitte bei $0{,}75\,\mu s$. Verz\"ogerung: $5{,}0\,\mu s - 0{,}75\,\mu s = 4{,}25\,\mu s$.
+    \begin{equation*}
+        I_{P1} = \text{round}(4{,}25 \cdot 27) = \text{round}(114{,}75) = 115
+    \end{equation*}
+    \item \textbf{Pause 2 (zwischen P2 und P3):} Mitte bei $2{,}50\,\mu s$. Verz\"ogerung: $5{,}0\,\mu s - 2{,}50\,\mu s = 2{,}50\,\mu s$.
+    \begin{equation*}
+        I_{P2} = \text{round}(2{,}50 \cdot 27) = \text{round}(67{,}50) = 68
+    \end{equation*}
+    \item \textbf{Pause 3 (zwischen P3 und P4):} Mitte bei $4{,}25\,\mu s$. Verz\"ogerung: $5{,}0\,\mu s - 4{,}25\,\mu s = 0{,}75\,\mu s$.
+    \begin{equation*}
+        I_{P3} = \text{round}(0{,}75 \cdot 27) = \text{round}(20{,}25) = 20
+    \end{equation*}
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%TODO: PRÄAMBEL BILD%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
