@@ -3,12 +3,18 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
 entity demodulator is
+    generic (
+        G_DATA_BITS    : integer := 112;
+        G_CLKS_PER_BIT : integer := 27;
+        G_SAMPLE1_TICK : integer := 6;
+        G_SAMPLE2_TICK : integer := 20
+    );
     port (
         clk_i               : in  std_ulogic;
         rst_i               : in  std_ulogic;
         data_in             : in  std_ulogic;
         preamble_detected_i : in  std_ulogic;
-        data_o              : out std_ulogic_vector(111 downto 0);
+        data_o              : out std_ulogic_vector(G_DATA_BITS - 1 downto 0);
         data_valid_o        : out std_ulogic
     );
 end entity demodulator;
@@ -18,12 +24,12 @@ architecture rtl of demodulator is
     type state_t is (IDLE, SAMPLE_BIT, DONE);
     signal state : state_t;
 
-    signal bit_cnt   : integer range 0 to 112;
-    signal cycle_cnt : integer range 0 to 27;
+    signal bit_cnt   : integer range 0 to G_DATA_BITS;
+    signal cycle_cnt : integer range 0 to G_CLKS_PER_BIT;
     
     signal sample_1  : std_ulogic;
     signal sample_2  : std_ulogic;
-    signal shift_reg : std_ulogic_vector(111 downto 0);
+    signal shift_reg : std_ulogic_vector(G_DATA_BITS - 1 downto 0);
 
 begin
 
