@@ -1,0 +1,68 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity demodulator is
+    port (
+        clk_i               : in  std_ulogic;
+        rst_i               : in  std_ulogic;
+        data_in             : in  std_ulogic;
+        preamble_detected_i : in  std_ulogic;
+        data_o              : out std_ulogic_vector(111 downto 0);
+        data_valid_o        : out std_ulogic
+    );
+end entity demodulator;
+
+architecture rtl of demodulator is
+
+    type state_t is (IDLE, SAMPLE_BIT, DONE);
+    signal state : state_t;
+
+    signal bit_cnt   : integer range 0 to 112;
+    signal cycle_cnt : integer range 0 to 27;
+    
+    signal sample_1  : std_ulogic;
+    signal sample_2  : std_ulogic;
+    signal shift_reg : std_ulogic_vector(111 downto 0);
+
+begin
+
+    process(clk_i, rst_i)
+    begin
+        if rst_i = '1' then
+            state        <= IDLE;
+            bit_cnt      <= 0;
+            cycle_cnt    <= 0;
+            sample_1     <= '0';
+            sample_2     <= '0';
+            shift_reg    <= (others => '0');
+            data_o       <= (others => '0');
+            data_valid_o <= '0';
+            
+        elsif rising_edge(clk_i) then
+            data_valid_o <= '0';
+
+            case state is
+                when IDLE =>
+                    bit_cnt   <= 0;
+                    cycle_cnt <= 0;
+                    sample_1  <= '0';
+                    sample_2  <= '0';
+                    
+                    if preamble_detected_i = '1' then
+                        state <= SAMPLE_BIT;
+                    end if;
+                    
+                when SAMPLE_BIT =>
+                    -- Deine Logik fuer SAMPLE_BIT
+                    
+                when DONE =>
+                    -- Deine Logik fuer DONE
+                    
+                when others =>
+                    state <= IDLE;
+            end case;
+        end if;
+    end process;
+
+end architecture rtl;

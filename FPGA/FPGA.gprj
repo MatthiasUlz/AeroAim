@@ -6,6 +6,7 @@
     <Device name="GW1NR-9C" pn="GW1NR-LV9QN88PC6/I5">gw1nr9c-004</Device>
     <FileList>
         <File path="src/adsb_top.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/demodulator.vhd" type="file.vhdl" enable="1"/>
         <File path="src/oversampler.vhd" type="file.vhdl" enable="1"/>
         <File path="src/preamble_detector.vhd" type="file.vhdl" enable="1"/>
     </FileList>
