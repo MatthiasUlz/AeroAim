@@ -89,7 +89,9 @@ begin
                         
                     
                 when DONE =>
-                    -- Deine Logik fuer DONE
+                    data_o <= shift_reg;
+                    data_valid_o <= '1';
+                    state <= IDLE;
                     
                 when others =>
                     state <= IDLE;
