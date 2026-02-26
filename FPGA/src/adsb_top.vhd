@@ -20,6 +20,9 @@ architecture rtl of adsb_top is
     signal s_clean_data        : std_ulogic_vector(111 downto 0);
     signal s_clean_data_valid  : std_ulogic;
     signal s_crc_error         : std_ulogic;
+    signal s_tx_data           : std_ulogic_vector(7 downto 0);
+    signal s_tx_start          : std_ulogic;
+    signal s_tx_busy           : std_ulogic;
 
     -- Komponenten-Deklarationen
     component oversampler is
@@ -69,6 +72,32 @@ architecture rtl of adsb_top is
         );
     end component;
 
+    component uart_serializer is
+        port (
+            clk_i        : in  std_ulogic;
+            rst_i        : in  std_ulogic;
+            data_i       : in  std_ulogic_vector(111 downto 0);
+            data_valid_i : in  std_ulogic;
+            tx_busy_i    : in  std_ulogic;
+            tx_data_o    : out std_ulogic_vector(7 downto 0);
+            tx_start_o   : out std_ulogic
+        );
+    end component;
+
+    component uart_tx is
+        generic (
+            CLK_FREQ  : integer := 27000000;
+            BAUD_RATE : integer := 2000000
+        );
+        port (
+            clk_i      : in  std_ulogic;
+            rst_i      : in  std_ulogic;
+            tx_start_i : in  std_ulogic;
+            tx_data_i  : in  std_ulogic_vector(7 downto 0);
+            tx_o       : out std_ulogic;
+            tx_busy_o  : out std_ulogic
+        );
+    end component;
 begin
 
     -- 1. Instanz: Synchronisierung des asynchronen RF-Signals
@@ -118,7 +147,31 @@ begin
             crc_error_o  => s_crc_error
         );
 
-    -- Default-Zustand für UART TX bis zur Implementierung des Senders
-    tx_out <= '1';
+    -- 5. Instanz: Serialisierung der 112-Bit-Payload in 14 Bytes
+    inst_uart_serializer : uart_serializer
+        port map (
+            clk_i        => clk_i,
+            rst_i        => rst_i,
+            data_i       => s_clean_data,
+            data_valid_i => s_clean_data_valid,
+            tx_busy_i    => s_tx_busy,
+            tx_data_o    => s_tx_data,
+            tx_start_o   => s_tx_start
+        );
+
+    -- 6. Instanz: UART-Sender zur Übertragung an den PC
+    inst_uart_tx : uart_tx
+        generic map (
+            CLK_FREQ  => 27000000,
+            BAUD_RATE => 2000000
+        )
+        port map (
+            clk_i      => clk_i,
+            rst_i      => rst_i,
+            tx_start_i => s_tx_start,
+            tx_data_i  => s_tx_data,
+            tx_o       => tx_out,
+            tx_busy_o  => s_tx_busy
+        );
 
 end rtl;
