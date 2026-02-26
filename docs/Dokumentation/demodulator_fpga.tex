@@ -34,9 +34,96 @@ Um maximale Robustheit gegenüber Jitter und zeitlichen Schwankungen des analoge
 
 Am Ende des 1-µs-Fensters (bei Taktzyklus 26) werden die beiden Zwischenspeicher ausgewertet. Sind die Pegel unterschiedlich, wird das resultierende Bit in das 112-Bit-Schieberegister geschoben. Sind sie identisch, liegt eine Fehlübertragung vor und die FSM setzt sich zurück.
 
+\begin{center}
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        scale=0.45, % Diagramm skalieren, damit es auf die Seite passt
+        >=Stealth,   % Schöne Pfeilspitzen
+        label style/.style={font=\footnotesize},
+        tick label/.style={font=\tiny, gray, anchor=north},
+        signal label/.style={font=\small, anchor=east},
+        annotation style/.style={font=\scriptsize, align=center}
+    ]
 
-\begin{figure}[h]
-    \centering
-    % \includegraphics[width=0.8\textwidth]{images/manchester_timing.pdf}
-    \caption{Timing-Diagramm: Robuste Manchester-Abtastung bei Takt 6 und Takt 20}
-\end{figure}
+        % --- Grid / Hintergrund (optional zur Orientierung, hellgrau) ---
+        %\draw[help lines, lightgray, xstep=1, ystep=1] (0,-13) grid (28,3);
+
+        % --- Zeit-Achse (clks) ganz oben ---
+        \node[tick label] at (0, 3) {0};
+        \node[tick label] at (6, 3) {6};
+        \node[tick label] at (13, 3) {13};
+        \node[tick label] at (14, 3) {14};
+        \node[tick label] at (20, 3) {20};
+        \node[tick label] at (26, 3) {26};
+        \draw[<->, thick] (-0.5,2.5) -- (27.5,2.5) node[right, font=\tiny] {clks};
+        \foreach \x in {0,1,...,27} {
+            \draw (\x, 2.4) -- (\x, 2.6);
+        }
+
+        % --- Signal clk\_i ---
+        \node[signal label] at (0, 1.5) {clk\_i};
+        \foreach \x in {0,...,26} {
+            \draw[thick] (\x, 1) -- (\x, 2) -- (\x+0.5, 2) -- (\x+0.5, 1) -- (\x+1, 1);
+        }
+
+        % --- Vertikale Hilfslinien fuer Samples & Mitte ---
+        \draw[dashed, red, thick] (6, 2.4) -- (6, -12);
+        \draw[dashed, red, thick] (20, 2.4) -- (20, -12);
+        \draw[dotted, thick] (13.5, 2.4) -- (13.5, -12);
+
+        % --- ANNOTATION: Abtastzeitpunkte ---
+        \node[annotation style, red] (sample1) at (6, -13) {Sample 1 \\ (Takt 6)};
+        \node[annotation style, red] (sample2) at (20, -13) {Sample 2 \\ (Takt 20)};
+        \node[annotation style] at (13.5, -13) {Bit-Mitte \\ (Wechsel)};
+
+        % =========================================================================
+        % Beispiel: Logische '1' (H-L Uebergang)
+        % =========================================================================
+        \node[signal label] at (0, -2.5) {rx\_sync ('1')};
+        % Signalform zeichnen
+        \draw[ultra thick, blue] (0,-3) -- (13.5,-3) -- (13.5,-2) -- (27,-2);
+        % Sample-Punkte markieren
+        \fill[red] (6, -3) circle (6pt);
+        \fill[red] (20, -2) circle (6pt);
+        % Sample-Werte anzeigen
+        \node[anchor=south west, red, font=\tiny] at (6,-3) {'1'};
+        \node[anchor=south west, red, font=\tiny] at (20,-2) {'0'};
+        % Resultat Pfeil
+        \draw[red, thick, ->] (20, -2.5) -- (28, -2.5) node[right, font=\small] {$\rightarrow$ Logisch '1'};
+        
+        \begin{scope}[yshift=-4.5cm]
+            % --- MANCHESTER DEFINITION '1' ---
+            \draw[thick] (2,1) -- (4,1) node[above, font=\tiny, pos=0.5] {'1'} -- (4,0) -- (6,0) node[below, font=\tiny, pos=0.5] {'0'};
+            \node[font=\tiny] at (8,0.5) {= Logisch '1'};
+        \end{scope}
+
+        % =========================================================================
+        % Beispiel: Logische '0' (L-H Uebergang)
+        % =========================================================================
+        \begin{scope}[yshift=-8.5cm]
+            \node[signal label] at (0, -2.5) {rx\_sync ('0')};
+            % Signalform zeichnen
+            \draw[ultra thick, blue] (0,-2) -- (13.5,-2) -- (13.5,-3) -- (27,-3);
+            % Sample-Punkte markieren
+            \fill[red] (6, -2) circle (6pt);
+            \fill[red] (20, -3) circle (6pt);
+            % Sample-Werte anzeigen
+            \node[anchor=south west, red, font=\tiny] at (6,-2) {'0'};
+            \node[anchor=south west, red, font=\tiny] at (20,-3) {'1'};
+            % Resultat Pfeil
+            \draw[red, thick, ->] (20, -2.5) -- (28, -2.5) node[right, font=\small] {$\rightarrow$ Logisch '0'};
+
+            \begin{scope}[yshift=-4.5cm]
+                % --- MANCHESTER DEFINITION '0' ---
+                \draw[thick] (2,0) -- (4,0) node[below, font=\tiny, pos=0.5] {'0'} -- (4,1) -- (6,1) node[above, font=\tiny, pos=0.5] {'1'};
+                \node[font=\tiny] at (8,0.5) {= Logisch '0'};
+            \end{scope}
+        \end{scope}
+
+        % --- Gesamt-Rahmen fuer eine Bitperiode ---
+        \draw[thick, <->] (0,-1) -- (27,-1) node[midway, fill=white, label style] {Bit-Periode (1 µs / 27 Ticks)};
+
+    \end{tikzpicture}
+    }
+    %\captionof{Timing-Diagramm: Robuste Manchester-Abtastung bei Takt 6 und Takt 20 zur Dekodierung logischer '1' und '0'. Der Demodulator schiebt den Wert von Sample 1 (oder das invertierte Sample 2) in das Register.}
+\end{center}
