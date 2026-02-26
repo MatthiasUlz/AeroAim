@@ -1,0 +1,64 @@
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        block/.style={rectangle, draw, minimum width=2.5cm, minimum height=1cm, align=center, rounded corners=3pt},
+        io/.style={rectangle, draw, minimum width=1cm, minimum height=0.6cm, align=center, rounded corners=3pt},
+        edge/.style={->, >=Stealth, semithick, shorten >=1pt},
+        label_style/.style={font=\footnotesize, align=center, fill=white, inner sep=2pt}
+    ]
+
+        % --- Knoten vertikal anordnen ---
+        \node[block] (analog) {Analoges HF-Frontend};
+        \node[io, below=0.8cm of analog] (rx_in) {rx\_in};
+        
+        \node[block, below=0.8cm of rx_in] (oversampler) {oversampler};
+        \node[block, right=2cm of oversampler] (preamble) {preamble\_detector};
+        
+        \node[block, below=2cm of oversampler] (demodulator) {demodulator};
+        \node[block, left=2.5cm of demodulator] (crc) {crc\_checker};
+        
+        \node[block, below=2cm of demodulator] (uart_tx) {uart\_tx};
+        \node[io, below=0.8cm of uart_tx] (tx_out) {tx\_out};
+        
+        \node[block, below=0.8cm of tx_out] (pc) {PC};
+
+        % --- Globale Eingänge (außerhalb des Rahmens oben) ---
+        % Positionierung relativ zur oberen linken Ecke des zukünftigen Rahmens
+        \node[io] (clk) at ([xshift=1cm, yshift=1cm]crc.west |- rx_in.north) {clk\_i};
+        \node[io, right=0.5cm of clk] (rst) {rst\_i};
+
+        % Pfeile die in den Rahmen hineinführen
+        \draw[edge] (clk.south) -- ++(0,-0.6);
+        \draw[edge] (rst.south) -- ++(0,-0.6);
+
+        % --- Verbindungen ziehen ---
+        \draw[edge] (analog) -- node[label_style, right] {1-Bit PPM} (rx_in);
+        \draw[edge] (rx_in) -- (oversampler);
+
+        % Oversampler zu Preamble und Demodulator
+        \draw[edge] (oversampler.east) -- node[label_style, above] {Bitstream} (preamble.west);
+        \draw[edge] (oversampler.south) -- node[label_style, right] {Bitstream} (demodulator.north);
+        
+        % Preamble zu Demodulator
+        \draw[edge] (preamble.south) |- node[label_style, above, pos=0.75] {Sync-Signal} (demodulator.east);
+
+        % Demodulator zu CRC und UART
+        \draw[edge] (demodulator.west) -- node[label_style, above] {112-Bit Data \\ + Ready} (crc.east);
+        \draw[edge] (demodulator.south) -- node[label_style, right] {112-Bit Data} (uart_tx.north);
+        
+        % CRC zu UART
+        \draw[edge] (crc.south) |- node[label_style, above, pos=0.75] {crc\_valid} (uart_tx.west);
+
+        % UART zu Ausgang und PC
+        \draw[edge] (uart_tx.south) -- (tx_out.north);
+        \draw[edge] (tx_out.south) -- node[label_style, right] {UART} (pc.north);
+
+        % --- Rahmen zeichnen ---
+        \coordinate (frame_top_left) at ([xshift=-0.5cm, yshift=0.5cm]rx_in.north -| crc.west);
+        \coordinate (frame_bottom_right) at ([xshift=0.5cm, yshift=-0.5cm]tx_out.south -| preamble.east);
+
+        \draw[thick, draw=white!80!black] (frame_top_left) rectangle (frame_bottom_right);
+
+    \end{tikzpicture}
+    \caption{RTL-Blockdiagramm der FPGA-Architektur}
+\end{figure}
