@@ -2,8 +2,7 @@
 \subsection{ADS-B Demodulator}
 Der Demodulator extrahiert aus dem synchronisierten 1-Bit-Datenstrom die 112 Bit lange Payload der ADS-B-Nachricht. Die Übertragung erfolgt mittels Manchester-Codierung bei einer Datenrate von 1 Mbps. Ein Bit dauert exakt 1 µs, was bei einer Systemtaktfrequenz von 27 MHz genau 27 Taktzyklen entspricht.
 
-Die Steuerung des Moduls erfolgt über eine Finite-State-Machine (FSM), die strikt auf das Timing des 27-MHz-Taktsystems ausgelegt ist.
-
+Die Steuerung des Moduls erfolgt über eine Finite-State-Machine (FSM), die strikt auf das Timing des 27-MHz-Taktsystems ausgelegt ist. Um das Modul flexibel für andere Taktfrequenzen zu halten, sind alle timing-kritischen Werte (Bits pro Nachricht, Takte pro Bit, Abtastzeitpunkte) über \texttt{generic}-Parameter in der VHDL-Entity konfigurierbar.
 \begin{table}[h]
     \centering
     \caption{Zustände der Demodulator State-Machine}
