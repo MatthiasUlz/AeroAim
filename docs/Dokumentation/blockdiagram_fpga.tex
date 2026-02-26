@@ -17,6 +17,7 @@
         \node[block, below=2cm of oversampler] (demodulator) {demodulator};
         \node[block, left=2.5cm of demodulator] (crc) {crc\_checker};
         
+        \node[block, below=2cm of crc] (serializer) {uart\_serializer};
         \node[block, below=2cm of demodulator] (uart_tx) {uart\_tx};
         \node[io, below=0.8cm of uart_tx] (tx_out) {tx\_out};
         
@@ -42,12 +43,15 @@
         % Preamble zu Demodulator
         \draw[edge] (preamble.south) |- node[label_style, above, pos=0.75] {Sync-Signal} (demodulator.east);
 
-        % Demodulator zu CRC und UART
+        % Demodulator zu CRC
         \draw[edge] (demodulator.west) -- node[label_style, above] {112-Bit Data \\ + Ready} (crc.east);
-        \draw[edge] (demodulator.south) -- node[label_style, right] {112-Bit Data} (uart_tx.north);
         
-        % CRC zu UART
-        \draw[edge] (crc.south) |- node[label_style, above, pos=0.75] {crc\_valid} (uart_tx.west);
+        % CRC zu Serializer
+        \draw[edge] (crc.south) -- node[label_style, right] {Clean Data \\ + Valid} (serializer.north);
+
+        % Serializer zu UART
+        \draw[edge] ([yshift=0.2cm]serializer.east) -- node[label_style, above] {8-Bit Data \\ + Start} ([yshift=0.2cm]uart_tx.west);
+        \draw[edge] ([yshift=-0.2cm]uart_tx.west) -- node[label_style, below] {tx\_busy} ([yshift=-0.2cm]serializer.east);
 
         % UART zu Ausgang und PC
         \draw[edge] (uart_tx.south) -- (tx_out.north);
