@@ -34,8 +34,8 @@ Um maximale Robustheit gegenüber Jitter und zeitlichen Schwankungen des analoge
 
 Am Ende des 1-µs-Fensters (bei Taktzyklus 26) werden die beiden Zwischenspeicher ausgewertet. Sind die Pegel unterschiedlich, wird das resultierende Bit in das 112-Bit-Schieberegister geschoben. Sind sie identisch, liegt eine Fehlübertragung vor und die FSM setzt sich zurück.
 
-\begin{center}
-    \resizebox{\textwidth}{!}{%
+\begin{figure}[H]
+    \centering
     \begin{tikzpicture}[
         scale=0.45, % Diagramm skalieren, damit es auf die Seite passt
         >=Stealth,   % Schöne Pfeilspitzen
@@ -89,7 +89,7 @@ Am Ende des 1-µs-Fensters (bei Taktzyklus 26) werden die beiden Zwischenspeiche
         \node[anchor=south west, red, font=\tiny] at (6,-3) {'1'};
         \node[anchor=south west, red, font=\tiny] at (20,-2) {'0'};
         % Resultat Pfeil
-        \draw[red, thick, ->] (20, -2.5) -- (28, -2.5) node[right, font=\small] {$\rightarrow$ Logisch '1'};
+        \draw[red, thick, ->] (21, -2.5) -- (23, -2.5) node[right, font=\small] {$\rightarrow$ Logisch '1'};
         
         \begin{scope}[yshift=-4.5cm]
             % --- MANCHESTER DEFINITION '1' ---
@@ -111,7 +111,7 @@ Am Ende des 1-µs-Fensters (bei Taktzyklus 26) werden die beiden Zwischenspeiche
             \node[anchor=south west, red, font=\tiny] at (6,-2) {'0'};
             \node[anchor=south west, red, font=\tiny] at (20,-3) {'1'};
             % Resultat Pfeil
-            \draw[red, thick, ->] (20, -2.5) -- (28, -2.5) node[right, font=\small] {$\rightarrow$ Logisch '0'};
+            \draw[red, thick, ->] (21, -2.5) -- (23, -2.5) node[right, font=\small] {$\rightarrow$ Logisch '0'};
 
             \begin{scope}[yshift=-4.5cm]
                 % --- MANCHESTER DEFINITION '0' ---
@@ -124,6 +124,5 @@ Am Ende des 1-µs-Fensters (bei Taktzyklus 26) werden die beiden Zwischenspeiche
         \draw[thick, <->] (0,-1) -- (27,-1) node[midway, fill=white, label style] {Bit-Periode (1 µs / 27 Ticks)};
 
     \end{tikzpicture}
-    }
-    %\captionof{Timing-Diagramm: Robuste Manchester-Abtastung bei Takt 6 und Takt 20 zur Dekodierung logischer '1' und '0'. Der Demodulator schiebt den Wert von Sample 1 (oder das invertierte Sample 2) in das Register.}
-\end{center}
+    \caption{Abtastungs-Timing-Diagramm}
+\end{figure}
