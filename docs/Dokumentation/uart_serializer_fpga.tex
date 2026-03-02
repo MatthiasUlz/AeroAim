@@ -1,0 +1,58 @@
+\subsection{UART-Serializer (Byte-Segmentierung)}
+Der UART-Serializer fungiert als Schnittstellen-Adapter zwischen der parallelen Datenverarbeitung des FPGAs und der seriellen Datenübertragung. Da der nachfolgende UART-Sender (\texttt{uart\_tx}) technisch bedingt nur 8-Bit-Blöcke (Bytes) verarbeiten kann, muss die 112 Bit breite ADS-B-Payload in 14 einzelne Bytes zerlegt und sequenziell übertragen werden.
+
+Das Modul speichert das vom CRC-Checker validierte Datenwort in ein internes Schieberegister und wickelt das asynchrone Handshake-Protokoll (\texttt{tx\_start\_o} und \texttt{tx\_busy\_i}) über eine 4-stufige State-Machine ab. Dabei wird das höchstwertige Byte (MSB, Bits 111 bis 104) als Erstes versendet.
+
+\begin{table}[h]
+    \centering
+    \caption{Port-Beschreibung des UART-Serializers}
+    \begin{tabular}{|l|l|l|p{7cm}|}
+        \hline
+        \textbf{Port} & \textbf{Richtung} & \textbf{Typ} & \textbf{Funktion} \\
+        \hline
+        \texttt{data\_i} & \texttt{in} & \texttt{std\_ulogic\_vector} & 112-Bit Payload vom CRC-Checker. \\
+        \texttt{data\_valid\_i} & \texttt{in} & \texttt{std\_ulogic} & Triggert das Einlesen der Daten. \\
+        \texttt{tx\_busy\_i} & \texttt{in} & \texttt{std\_ulogic} & Feedback: '1' blockiert den Serializer, '0' signalisiert Sendebereitschaft. \\
+        \texttt{tx\_data\_o} & \texttt{out} & \texttt{std\_ulogic\_vector} & Aktuelles 8-Bit-Segment für den UART. \\
+        \texttt{tx\_start\_o} & \texttt{out} & \texttt{std\_ulogic} & Startimpuls für den Sendevorgang. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection*{Ablaufsteuerung und Schieberegister}
+Sobald das Modul den \texttt{data\_valid\_i}-Impuls empfängt, wird der interne Byte-Zähler auf 14 gesetzt. Nach jedem vollständig gesendeten Byte wird das 112-Bit-Register um 8 Bit nach links verschoben (\texttt{sr(103 downto 0) \& "00000000"}), sodass das nächste zu sendende Byte automatisch an die oberste Position rückt. Dieser Vorgang wiederholt sich, bis der Zähler null erreicht.
+
+
+\begin{figure}[H]
+    \centering
+    % Skalierung auf 80% der Textbreite begrenzt, fuer bessere Proportionen
+    \resizebox{0.8\textwidth}{!}{%
+        \begin{tikzpicture}[
+            >=Stealth,
+            % Kleinere Kreise (1.5cm) und kleinere Schrift (footnotesize)
+            state/.style={circle, draw, thick, minimum size=1.5cm, align=center, fill=black!5, font=\footnotesize},
+            arrow/.style={->, thick},
+            % Bedingungen etwas kleiner (scriptsize) fuer besseren Platz
+            label_style/.style={font=\scriptsize, align=center, fill=white, inner sep=2pt}
+        ]
+            % Zustaende mit gekuerztem Text
+            \node[state] (idle) at (0, 0) {\textbf{IDLE} \\ Warten};
+            \node[state] (send) at (5, 0) {\textbf{SEND} \\ Byte anl. \\ Start=1};
+            \node[state] (wait_ack) at (10, 0) {\textbf{WAIT\_ACK} \\ Warten};
+            \node[state] (wait_done) at (7.5, -4) {\textbf{WAIT\_DONE} \\ Warten};
+
+            % Uebergaenge (Bedingungen bleiben gleich, haben jetzt aber mehr Platz)
+            \draw[arrow] (idle) -- node[above, label_style] {\texttt{data\_valid\_i = '1'}} (send);
+            
+            \draw[arrow] (send) -- node[above, label_style] {\texttt{tx\_busy\_i = '0'}} (wait_ack);
+            
+            \draw[arrow] (wait_ack) |- node[right, pos=0.25, label_style] {\texttt{tx\_busy\_i = '1'} \\ (Start = '0')} (wait_done);
+            
+            \draw[arrow] (wait_done) -| node[left, pos=0.25, label_style] {Shift Left \& Dec Zähler \\ Zähler > 1} (send);
+            
+            \draw[arrow] (wait_done) -| node[below, pos=0.25, label_style] {Zähler = 1 \\ (Alle gesendet)} (idle);
+            
+        \end{tikzpicture}%
+    }
+    \caption{Optimiertes Zustandsdiagramm (FSM) des UART-Serializers.}
+\end{figure}
