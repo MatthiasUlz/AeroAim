@@ -1,0 +1,56 @@
+\subsection{Oversampler (Synchronizer)}
+Das asynchrone 1-Bit-PPM-Signal (\texttt{rx\_in}) des analogen HF-Frontends muss sicher in die 27-MHz-Taktdomäne des FPGAs überführt werden. Um Metastabilität durch Verletzungen von Setup- und Hold-Zeiten an den Flip-Flops zu verhindern, implementiert dieses Modul einen klassischen 2-Stufen-Synchronizer.
+
+Das Signal wird durch zwei in Serie geschaltete D-Flip-Flops getaktet. Das erste Flip-Flop fängt den asynchronen Pegel ab, wobei sein Ausgang potenziell metastabil sein kann. Das zweite Flip-Flop tastet dieses Signal einen Taktzyklus später ab und liefert einen stabilen, synchronen Logikpegel (\texttt{rx\_sync\_o}) für die nachfolgende Signalverarbeitung.
+
+\begin{table}[h]
+    \centering
+    \caption{Port-Beschreibung des Oversamplers}
+    \begin{tabular}{|l|l|l|p{8cm}|}
+        \hline
+        \textbf{Port} & \textbf{Richtung} & \textbf{Typ} & \textbf{Funktion} \\
+        \hline
+        \texttt{clk\_i} & \texttt{in} & \texttt{std\_ulogic} & 27-MHz-Systemtakt. \\
+        \texttt{rst\_i} & \texttt{in} & \texttt{std\_ulogic} & Synchroner Reset, setzt die internen Register auf '0'. \\
+        \texttt{rx\_in} & \texttt{in} & \texttt{std\_ulogic} & Asynchrones Eingangssignal vom HF-Frontend. \\
+        \texttt{rx\_sync\_o} & \texttt{out} & \texttt{std\_ulogic} & Synchronisiertes Ausgangssignal. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        >=Stealth,
+        ff/.style={draw, rectangle, minimum width=1.5cm, minimum height=2.2cm, thick, align=center},
+        label_style/.style={font=\scriptsize}
+    ]
+        % Flip-Flops
+        \node[ff] (ff1) at (0,0) {FF1};
+        \node[ff] (ff2) at (4,0) {FF2};
+
+        % D und Q Labels
+        \node[anchor=west, label_style] at ([xshift=0.1cm, yshift=0.6cm]ff1.west) {D};
+        \node[anchor=east, label_style] at ([xshift=-0.1cm, yshift=0.6cm]ff1.east) {Q};
+        
+        \node[anchor=west, label_style] at ([xshift=0.1cm, yshift=0.6cm]ff2.west) {D};
+        \node[anchor=east, label_style] at ([xshift=-0.1cm, yshift=0.6cm]ff2.east) {Q};
+
+        % Takt-Dreiecke (Clock pins)
+        \draw[thick] ([xshift=0.1cm, yshift=-0.6cm]ff1.west) -- ++(0.2, 0.2) -- ++(-0.2, 0.2);
+        \draw[thick] ([xshift=0.1cm, yshift=-0.6cm]ff2.west) -- ++(0.2, 0.2) -- ++(-0.2, 0.2);
+
+        % Verbindungen
+        \draw[->, thick] (-2, 0.6) -- ([yshift=0.6cm]ff1.west) node[midway, above, font=\small] {\texttt{rx\_in}};
+        \draw[->, thick] ([yshift=0.6cm]ff1.east) -- ([yshift=0.6cm]ff2.west) node[midway, above, font=\small] {\texttt{sync\_ff1}};
+        \draw[->, thick] ([yshift=0.6cm]ff2.east) -- (6, 0.6) node[midway, above, font=\small] {\texttt{rx\_sync\_o}};
+
+        % Takt- und Reset-Netzwerk
+        \draw[thick] (-1.5, -1.5) -- (2.5, -1.5) node[pos=0, left, font=\small] {\texttt{clk\_i}};
+        \draw[->, thick] (-0.3, -1.5) |- ([yshift=-0.5cm]ff1.west);
+        \draw[->, thick] (2.5, -1.5) |- ([yshift=-0.5cm]ff2.west);
+        
+    \end{tikzpicture}
+    \caption{Aufbau Oversampler}
+\end{figure}
