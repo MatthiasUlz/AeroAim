@@ -1,0 +1,82 @@
+\subsection{CRC-Checker (Fehlererkennung)}
+Um die Datenintegrität der drahtlos empfangenen ADS-B-Nachrichten sicherzustellen, enthält die 112-Bit-Payload in den untersten 24 Bits (Bit 0 bis 23) eine Prüfsumme. Der CRC-Checker verifiziert diese durch eine Polynomdivision (Modulo-2) und signalisiert dem nachfolgenden UART-Sender ausschließlich fehlerfreie Pakete zur Weiterverarbeitung.
+
+\begin{table}[h]
+    \centering
+    \caption{Spezifikationen der ADS-B CRC-Prüfung}
+    \begin{tabular}{|l|l|}
+        \hline
+        \textbf{Parameter} & \textbf{Wert} \\
+        \hline
+        Generatorpolynom & \texttt{1111111111111010000001001} (25 Bit) \\
+        Datenlänge & 112 Bit (inkl. 24 Bit Prüfsumme) \\
+        Hardware-Architektur & Paralleler, kombinatorischer XOR-Baum \\
+        Latenz der Berechnung & 0 Taktzyklen (Auswertung in Echtzeit) \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection*{Hardware-Architektur: Kombinatorisches Loop-Unrolling}
+Eine herkömmliche, serielle Modulo-2-Division über ein Schieberegister würde pro Bit exakt einen Taktzyklus benötigen (112 Takte Gesamtlatenz). Um den Durchsatz zu maximieren, implementiert dieses Modul stattdessen einen rein kombinatorischen Ansatz. 
+
+Die VHDL-Funktion \texttt{calc\_crc} nutzt eine \texttt{for}-Schleife. Da diese Schleife innerhalb eines kombinatorischen Pfades ohne Taktabhängigkeit definiert ist, wird sie vom Synthesewerkzeug (Gowin EDA) beim Kompilieren ''entrollt'' (Loop-Unrolling). Daraus entsteht auf dem FPGA ein massiv-paralleles Netzwerk aus XOR-Gattern, welches die gesamte Polynomdivision asynchron innerhalb der physischen Gatterlaufzeit berechnet.
+
+\newpage
+\begin{lstlisting}[language=VHDL, caption={Algorithmische Definition des kombinatorischen XOR-Baums}]
+function calc_crc(msg : std_ulogic_vector(111 downto 0)) 
+    return std_ulogic_vector is
+    
+    variable msg_var : std_ulogic_vector(111 downto 0) := msg;
+    variable poly    : std_ulogic_vector(24 downto 0) 
+                       := "1111111111111010000001001";
+begin
+    for i in 111 downto 24 loop
+        if msg_var(i) = '1' then
+            msg_var(i downto i - 24) := msg_var(i downto i - 24) 
+                                        xor poly;
+        end if;
+    end loop;
+    return msg_var(23 downto 0);
+end function;
+\end{lstlisting}
+
+\subsubsection*{Syndrom-Auswertung}
+Das Ergebnis der Funktion ist der 24 Bit breite Restwert der Polynomdivision (das sogenannte Syndrom). Entspricht dieser Restwert exakt Null (\texttt{"00...00"}), gilt das Datenpaket als mathematisch integer. In diesem Fall kopiert der synchrone Prozess das 112-Bit-Wort in das Ausgangsregister \texttt{data\_o} und setzt das Flag \texttt{data\_valid\_o} für einen Taktzyklus auf '1'. Ist der Restwert ungleich Null, wird das Paket verworfen und stattdessen \texttt{crc\_error\_o} als Hardware-Trigger für Diagnosezwecke gepulst.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.75\textwidth}{!}{%
+        \begin{tikzpicture}[
+            >=Stealth,
+            block/.style={rectangle, draw, thick, minimum width=3cm, minimum height=1.2cm, align=center, fill=black!5},
+            decision/.style={diamond, draw, thick, minimum width=2.5cm, minimum height=1.5cm, align=center, fill=black!5},
+            arrow/.style={->, thick},
+            label_style/.style={font=\scriptsize, align=center}
+        ]
+            % Knotenpunkte
+            \node (input) at (0, 0) {\texttt{data\_i (111 downto 0)}};
+            \node[block] (xor_tree) at (0, -2.5) {Kombinatorischer \\ XOR-Baum \\ \textit{(calc\_crc)}};
+            \node[block] (remainder) at (0, -5) {Syndrom (Restwert) \\ \texttt{24 Bit}};
+            \node[decision] (check) at (0, -8) {Rest == 0?};
+            
+            \node (valid) at (-3.5, -10) {\texttt{data\_valid\_o = '1'}};
+            \node (error) at (3.5, -10) {\texttt{crc\_error\_o = '1'}};
+
+            \node[block] (data_out) at (5, -2.5) {Register \\ \texttt{data\_o}};
+
+            % Verbindungen
+            \draw[arrow] (input) -- node[left, label_style] {112 Bit} (xor_tree);
+            \draw[arrow] (input) -| (data_out) node[pos=0.25, above, label_style] {Originaldaten \\ durchreichen};
+            \draw[arrow] (xor_tree) -- node[left, label_style] {Asynchrone \\ Berechnung} (remainder);
+            \draw[arrow] (remainder) -- (check);
+            
+            \draw[arrow] (check) -| (-3.5, -9) -- (valid) node[pos=0.5, left] {Ja};
+            \draw[arrow] (check) -| (3.5, -9) -- (error) node[pos=0.5, right] {Nein};
+            
+            % Aktivierungspfeil fuer das Register
+            \draw[arrow, dashed, blue] (valid.east) -| (1.5, -6) -| (data_out.south) node[pos=0.2, above, label_style, blue] {Triggert Übergabe};
+            
+        \end{tikzpicture}%
+    }
+    \caption{Datenfluss des CRC-Checkers}
+\end{figure}
