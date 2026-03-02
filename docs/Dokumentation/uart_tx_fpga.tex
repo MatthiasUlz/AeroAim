@@ -1,0 +1,91 @@
+\subsection{UART-Sender (Transmitter)}
+Das \texttt{uart\_tx}-Modul übernimmt die physische Datenübertragung zum PC. Es wandelt die parallel anliegenden 8-Bit-Segmente in einen seriellen Datenstrom gemäß dem asynchronen UART-Standard 8-N-1 (8 Datenbits, keine Parität, 1 Stoppbit) um.
+
+Um eine Baudrate von 2.000.000 Baud zu erreichen, wird der Systemtakt ($27\text{ MHz}$) durch die Ziel-Baudrate geteilt. Dies ergibt den internen Parameter \texttt{BIT\_TMR\_MAX} (hier: 13). Jedes gesendete Bit auf der Leitung wird folglich exakt 13 Taktzyklen lang gehalten, bevor der interne Timer überläuft und die State-Machine zum nächsten Bit wechselt.
+
+\begin{table}[h]
+    \centering
+    \caption{Port-Beschreibung des UART-Senders}
+    \begin{tabular}{|l|l|l|p{7.5cm}|}
+        \hline
+        \textbf{Port} & \textbf{Richtung} & \textbf{Typ} & \textbf{Funktion} \\
+        \hline
+        \texttt{tx\_start\_i} & \texttt{in} & \texttt{std\_ulogic} & Startimpuls. Lädt das Byte in das interne Register und startet die Übertragung. \\
+        \texttt{tx\_data\_i} & \texttt{in} & \texttt{std\_ulogic\_vector} & Das zu sendende 8-Bit-Datenwort. \\
+        \texttt{tx\_o} & \texttt{out} & \texttt{std\_ulogic} & Der serielle Ausgangspin (direkt mit dem PC verbunden). Ruhezustand ist logisch '1'. \\
+        \texttt{tx\_busy\_o} & \texttt{out} & \texttt{std\_ulogic} & Zeigt an, dass die State-Machine arbeitet. Blockiert währenddessen neue Daten. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection*{Serieller Datenrahmen (8-N-1)}
+Die Datenübertragung beginnt immer mit einem Startbit (Low-Pegel), gefolgt von den 8 Datenbits. Der UART-Standard spezifiziert, dass das niederwertigste Bit (LSB, \texttt{bit\_index = 0}) zuerst gesendet wird. Ein Stoppbit (High-Pegel) schließt den Rahmen ab und bringt die Leitung zurück in den \texttt{IDLE}-Zustand.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.9\textwidth}{!}{%
+        \begin{tikzpicture}[>=Stealth]
+            % X-Achse
+            \draw[thick, ->] (-1, 0) -- (11, 0) node[right, font=\footnotesize] {Zeit / Bits};
+            
+            % Ticks und Beschriftungen
+            \foreach \x/\lbl in {0/Start, 1/D0, 2/D1, 3/D2, 4/D3, 5/D4, 6/D5, 7/D6, 8/D7, 9/Stop} {
+                \draw[dashed, gray] (\x, -0.2) -- (\x, 2);
+                \node[anchor=north, font=\footnotesize] at (\x+0.5, 0) {\lbl};
+            }
+            
+            % Signalverlauf am Beispiel 0x55 (01010101 binaer). LSB (1) zuerst.
+            \draw[ultra thick, blue] 
+                (-1, 1.5) -- (0, 1.5)      % IDLE ('1')
+                -- (0, 0.5) -- (1, 0.5)    % Startbit ('0')
+                -- (1, 1.5) -- (2, 1.5)    % D0 ('1')
+                -- (2, 0.5) -- (3, 0.5)    % D1 ('0')
+                -- (3, 1.5) -- (4, 1.5)    % D2 ('1')
+                -- (4, 0.5) -- (5, 0.5)    % D3 ('0')
+                -- (5, 1.5) -- (6, 1.5)    % D4 ('1')
+                -- (6, 0.5) -- (7, 0.5)    % D5 ('0')
+                -- (7, 1.5) -- (8, 1.5)    % D6 ('1')
+                -- (8, 0.5) -- (9, 0.5)    % D7 ('0')
+                -- (9, 1.5) -- (10.5, 1.5); % Stoppbit ('1') und IDLE
+                
+            % Y-Achsen Labels
+            \node[left, font=\footnotesize] at (-1, 1.5) {High ('1')};
+            \node[left, font=\footnotesize] at (-1, 0.5) {Low ('0')};
+        \end{tikzpicture}%
+    }
+    \caption{Timing-Diagramm eines asynchronen UART-Datenrahmens (8-N-1) am Beispiel des Sendewertes \texttt{0x55}. Das LSB wird nach dem Startbit zuerst übertragen.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+        \begin{tikzpicture}[
+            >=Stealth,
+            state/.style={circle, draw, thick, minimum size=2.2cm, align=center, fill=black!5, font=\small},
+            arrow/.style={->, thick},
+            label_style/.style={font=\footnotesize, align=center, fill=white, inner sep=3pt}
+        ]
+            % Zustaende mit mehr physischem Abstand
+            \node[state] (idle) at (0, 0) {\textbf{IDLE} \\ \texttt{tx\_o='1'}};
+            \node[state] (start) at (6, 0) {\textbf{START\_BIT} \\ \texttt{tx\_o='0'}};
+            \node[state] (transfer) at (12, 0) {\textbf{TRANSFER} \\ \texttt{tx\_o=data}};
+            \node[state] (stop) at (6, -5) {\textbf{STOP\_BIT} \\ \texttt{tx\_o='1'}};
+
+            % Uebergaenge
+            \draw[arrow] (idle) -- node[above, label_style] {\texttt{tx\_start\_i = '1'}} (start);
+            
+            \draw[arrow] (start) -- node[above, label_style] {\texttt{timer = MAX}} (transfer);
+            
+            % Self-Loop fuer die 8 Datenbits (weiter ausladend)
+            \draw[arrow] (transfer) edge[loop right, looseness=6, in=30, out=-30] node[right, label_style] {\texttt{timer = MAX} \\ \texttt{idx < 7} \\ (\texttt{idx++})} (transfer);
+            
+            % Uebergang zum Stopbit
+            \draw[arrow] (transfer) |- node[right, pos=0.25, label_style] {\texttt{timer = MAX} \\ \texttt{idx = 7}} (stop);
+            
+            % Zurueck zu IDLE
+            \draw[arrow] (stop) -| node[left, pos=0.25, label_style] {\texttt{timer = MAX}} (idle);
+            
+        \end{tikzpicture}%
+    }
+    \caption{Zustandsdiagramm (FSM) des UART-Senders}
+\end{figure}
