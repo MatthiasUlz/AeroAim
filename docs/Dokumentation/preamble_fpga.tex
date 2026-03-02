@@ -43,6 +43,37 @@ Der Index $I$ f\"ur einen Zeitpunkt $t_{\text{delay}}$ in der Vergangenheit bere
     \end{equation*}
 \end{itemize}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%TODO: PRÄAMBEL BILD%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{figure}[H] % Figure-Umgebung mit erzwungener Positionierung
+    \centering
+    \begin{tikzpicture}[x=1.5cm, y=1.5cm, >=Stealth]
+        % x-Skala: 1 Einheit = 1.5 cm, y-Skala: 1 Einheit = 1.5 cm
+        
+        % --- Serifenlose Schriftart für TikZ ---
+        \sffamily
+        
+        % --- Titel ---
+        \node[font=\Large\bfseries] at (4, 3) {ADS-B mode S Packet};
+        
+        % --- Zeitachse (x-Achse) ---
+        \draw[thick] (-0.2, 0) -- (8.5, 0);
+        
+        % --- Ticks und Labels auf der Zeitachse ---
+        \foreach \x/\label in {0/0, 0.5/0.5, 1/1.0, 3.5/3.5, 4.5/4.5, 8.0/8.0} {
+            \draw (\x, 0.1) -- (\x, -0.1);
+            \node[anchor=north, yshift=-2pt, font=\tiny] at (\x, 0) {\label};
+        }
+        
+        % Das Achsenlabel
+        \node[anchor=north] at (4, -0.7) {Time (us)};
+        
+        % --- Präambel-Beschriftung und Pfeil ---
+        \draw[<->] (0, 1.7) -- (8.0, 1.7);
+        \node[anchor=south, font=\large] at (4, 1.7) {preamble 8.0 us};
+        
+        % --- Der Signalverlauf (Pulse) ---
+        % Rise, High, Fall, Low Koordinaten
+        \draw[ultra thick] (0, 0) -- (0, 1) -- (0.5, 1) -- (0.5, 0) -- (1, 0) -- (1, 1) -- (1.5, 1) -- (1.5, 0) -- (3.5, 0) -- (3.5, 1) -- (4, 1) -- (4, 0) -- (4.5, 0) -- (4.5, 1) -- (5, 1) -- (5, 0) -- (8.0, 0);
+        
+    \end{tikzpicture}
+    \caption{ADS-B Mode S Präambel}
+\end{figure}
