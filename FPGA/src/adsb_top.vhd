@@ -13,6 +13,7 @@ end adsb_top;
 architecture rtl of adsb_top is
 
     -- Interne Verbindungssignale
+    signal s_rst_active_high   : std_ulogic;
     signal s_rx_sync           : std_ulogic;
     signal s_preamble_detected : std_ulogic;
     signal s_raw_data          : std_ulogic_vector(111 downto 0);
@@ -100,11 +101,13 @@ architecture rtl of adsb_top is
     end component;
 begin
 
+    s_rst_active_high <= not rst_i;
+
     -- 1. Instanz: Synchronisierung des asynchronen RF-Signals
     inst_oversampler : oversampler
         port map (
             clk_i     => clk_i,
-            rst_i     => rst_i,
+            rst_i     => s_rst_active_high,
             rx_in     => rx_in,
             rx_sync_o => s_rx_sync
         );
@@ -113,7 +116,7 @@ begin
     inst_preamble_detector : preamble_detector
         port map (
             clk_i               => clk_i,
-            rst_i               => rst_i,
+            rst_i               => s_rst_active_high,
             data_in             => s_rx_sync,
             preamble_detected_o => s_preamble_detected
         );
@@ -128,7 +131,7 @@ begin
         )
         port map (
             clk_i               => clk_i,
-            rst_i               => rst_i,
+            rst_i               => s_rst_active_high,
             data_in             => s_rx_sync,
             preamble_detected_i => s_preamble_detected,
             data_o              => s_raw_data,
@@ -139,7 +142,7 @@ begin
     inst_crc_checker : crc_checker
         port map (
             clk_i        => clk_i,
-            rst_i        => rst_i,
+            rst_i        => s_rst_active_high,
             data_i       => s_raw_data,
             data_valid_i => s_raw_data_valid,
             data_o       => s_clean_data,
@@ -151,7 +154,7 @@ begin
     inst_uart_serializer : uart_serializer
         port map (
             clk_i        => clk_i,
-            rst_i        => rst_i,
+            rst_i        => s_rst_active_high,
             data_i       => s_clean_data,
             data_valid_i => s_clean_data_valid,
             tx_busy_i    => s_tx_busy,
@@ -167,7 +170,7 @@ begin
         )
         port map (
             clk_i      => clk_i,
-            rst_i      => rst_i,
+            rst_i      => s_rst_active_high,
             tx_start_i => s_tx_start,
             tx_data_i  => s_tx_data,
             tx_o       => tx_out,
