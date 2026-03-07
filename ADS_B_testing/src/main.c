@@ -1,28 +1,28 @@
 #include <stdint.h>
-#include "soc/rmt_reg.h"
-#include "soc/gpio_reg.h"
-#include "soc/io_mux_reg.h"
-#include "soc/dport_reg.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "driver/rmt_tx.h"
+#include "esp_log.h"
 
-#define ADSB_PIN 18
-#define RMT_RAM_BASE 0x3FF56800
+#define ADSB_PIN 33
 
-#define RMT_ITEM(dur0, lvl0, dur1, lvl1) \
-    (((dur1) << 16) | ((lvl1) << 31) | ((dur0) << 0) | ((lvl0) << 15))
+static rmt_channel_handle_t tx_channel = NULL;
+static rmt_encoder_handle_t copy_encoder = NULL;
 
 void init_adsb_rmt() {
-    DPORT_SET_PERI_REG_MASK(DPORT_PERIP_CLK_EN_REG, DPORT_RMT_CLK_EN);
-    DPORT_CLEAR_PERI_REG_MASK(DPORT_PERIP_RST_EN_REG, DPORT_RMT_RST);
+    rmt_tx_channel_config_t tx_chan_config = {
+        .clk_src = RMT_CLK_SRC_DEFAULT,
+        .gpio_num = ADSB_PIN,
+        .mem_block_symbols = 128, // Erhöht auf 128, um den ganzen Frame (117 Symb) zu speichern
+        .resolution_hz = 2000000, 
+        .trans_queue_depth = 4,
+    };
+    ESP_ERROR_CHECK(rmt_new_tx_channel(&tx_chan_config, &tx_channel));
 
-    REG_SET_FIELD(RMT_CH0CONF0_REG, RMT_DIV_CNT_CH0, 40);
-    REG_SET_FIELD(RMT_CH0CONF0_REG, RMT_MEM_SIZE_CH0, 2);
-    REG_SET_BIT(RMT_APB_CONF_REG, RMT_APB_FIFO_MASK);
+    rmt_copy_encoder_config_t copy_encoder_config = {};
+    ESP_ERROR_CHECK(rmt_new_copy_encoder(&copy_encoder_config, &copy_encoder));
 
-    REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + (ADSB_PIN * 4), 87);
-    REG_SET_BIT(GPIO_ENABLE_W1TS_REG, (1 << ADSB_PIN));
-    REG_WRITE(IO_MUX_GPIO18_REG, (2 << 12));
+    ESP_ERROR_CHECK(rmt_enable(tx_channel));
 }
 
 void send_adsb_frame(uint8_t payload[11]) {
@@ -49,27 +49,32 @@ void send_adsb_frame(uint8_t payload[11]) {
         tx_bits[i] = temp_bits[i];
     }
 
-    volatile uint32_t* rmt_ram = (volatile uint32_t*) RMT_RAM_BASE;
-    uint32_t idx = 0;
+    rmt_symbol_word_t symbols[120];
+    int idx = 0;
 
-    rmt_ram[idx++] = RMT_ITEM(1, 1, 1, 0);
-    rmt_ram[idx++] = RMT_ITEM(1, 1, 4, 0);
-    rmt_ram[idx++] = RMT_ITEM(1, 1, 1, 0);
-    rmt_ram[idx++] = RMT_ITEM(1, 1, 6, 0);
+    // Preamble
+    symbols[idx++] = (rmt_symbol_word_t){{{1, 1, 1, 0}}};
+    symbols[idx++] = (rmt_symbol_word_t){{{1, 1, 4, 0}}};
+    symbols[idx++] = (rmt_symbol_word_t){{{1, 1, 1, 0}}};
+    symbols[idx++] = (rmt_symbol_word_t){{{1, 1, 6, 0}}};
 
+    // Payload (Manchester/PPM: 1 = H-L, 0 = L-H)
     for(int i = 0; i < 112; i++) {
         if(tx_bits[i] == 1) {
-            rmt_ram[idx++] = RMT_ITEM(1, 1, 1, 0);
+            symbols[idx++] = (rmt_symbol_word_t){{{1, 1, 1, 0}}};
         } else {
-            rmt_ram[idx++] = RMT_ITEM(1, 0, 1, 1);
+            symbols[idx++] = (rmt_symbol_word_t){{{1, 0, 1, 1}}};
         }
     }
 
-    rmt_ram[idx] = RMT_ITEM(0, 0, 0, 0);
+    // Stop-Signal (LOW)
+    symbols[idx++] = (rmt_symbol_word_t){{{0, 0, 0, 0}}};
 
-    REG_SET_BIT(RMT_CH0CONF1_REG, RMT_MEM_RD_RST_CH0);
-    REG_CLR_BIT(RMT_CH0CONF1_REG, RMT_MEM_RD_RST_CH0);
-    REG_SET_BIT(RMT_CH0CONF1_REG, RMT_TX_START_CH0);
+    rmt_transmit_config_t tx_config = { .loop_count = 0 };
+
+    // FIX: Übertragung der exakten Anzahl an Bytes
+    ESP_ERROR_CHECK(rmt_transmit(tx_channel, copy_encoder, symbols, idx * sizeof(rmt_symbol_word_t), &tx_config));
+    rmt_tx_wait_all_done(tx_channel, -1);
 }
 
 int app_main() {
@@ -79,7 +84,6 @@ int app_main() {
     
     while(1) {
         send_adsb_frame(payload);
-        
         vTaskDelay(500 / portTICK_PERIOD_MS);
     }
     
