@@ -5,7 +5,8 @@
 
 #define ADS_B_PIN 33
 #define RMT_TICK_HZ 2000000 // 2 MHz Taktung -> 1 Tick = 0.5 µs
-#define ADSB_CRC_POLY 0xFFFA0480
+#define ADSB_CRC_POLY 0xFFF409
+
 
 // Beispiel-Nachricht: 112-Bit Extended Squitter (Airborne Position)
 uint8_t adsb_msg[14] = {
@@ -28,15 +29,6 @@ void calculate_crc(uint8_t *msg) {
         }
     }
     
-    // 24 Null-Bits für die Verschiebung
-    for (int i = 0; i < 24; i++) {
-        uint8_t crc_msb = (crc >> 23) & 1;
-        crc = (crc << 1) & 0xFFFFFF;
-        if (crc_msb) {
-            crc ^= ADSB_CRC_POLY;
-        }
-    }
-    
     // CRC anhängen
     msg[11] = (crc >> 16) & 0xFF;
     msg[12] = (crc >> 8) & 0xFF;
@@ -52,7 +44,7 @@ void app_main(void) {
     rmt_tx_channel_config_t tx_cfg = {
         .clk_src = RMT_CLK_SRC_DEFAULT,
         .gpio_num = ADS_B_PIN,
-        .mem_block_symbols = 64, // Standard ESP32 RMT Blockgröße
+        .mem_block_symbols = 128,
         .resolution_hz = RMT_TICK_HZ,
         .trans_queue_depth = 4,
     };
@@ -65,7 +57,7 @@ void app_main(void) {
     rmt_new_copy_encoder(&copy_enc_cfg, &copy_encoder);
 
     // 4 Symbole Präambel + 112 Symbole Daten = 116 Symbole
-    rmt_symbol_word_t symbols[116];
+    rmt_symbol_word_t symbols[117];
     
     // 1. Präambel definieren (Längen in 0.5 µs Ticks)
     set_symbol(&symbols[0], 1, 1, 1, 0); // 0.5 µs High, 0.5 µs Low
@@ -73,7 +65,8 @@ void app_main(void) {
     set_symbol(&symbols[2], 1, 1, 1, 0); // 0.5 µs High, 0.5 µs Low
     set_symbol(&symbols[3], 1, 1, 6, 0); // 0.5 µs High, 3 µs Low
 
-    
+    // Stop-Marker am Ende initialisieren
+    set_symbol(&symbols[116], 0, 0, 0, 0);
 
     rmt_transmit_config_t tx_config = {
         .loop_count = 0, // Keine Hardware-Schleife, Steuerung über FreeRTOS
