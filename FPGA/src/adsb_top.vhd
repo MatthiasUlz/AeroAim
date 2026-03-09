@@ -6,12 +6,7 @@ entity adsb_top is
         clk_i  : in  std_ulogic;
         rst_i  : in  std_ulogic;
         rx_in  : in  std_ulogic;
-        tx_out : out std_ulogic;
-
-        -- Diagnose LEDs (Active-Low)
-        led_preamble_o : out std_ulogic;
-        led_crc_err_o  : out std_ulogic;
-        led_valid_o    : out std_ulogic
+        tx_out : out std_ulogic
     );
 end adsb_top;
 
@@ -29,11 +24,6 @@ architecture rtl of adsb_top is
     signal s_tx_data           : std_ulogic_vector(7 downto 0);
     signal s_tx_start          : std_ulogic;
     signal s_tx_busy           : std_ulogic;
-
-    -- Diagnose Toggle-Register (Startwert '1' = LED aus)
-    signal s_led_preamble_reg  : std_ulogic := '1';
-    signal s_led_crc_err_reg   : std_ulogic := '1';
-    signal s_led_valid_reg     : std_ulogic := '1';
 
     -- Komponenten-Deklarationen
     component oversampler is
@@ -112,34 +102,6 @@ architecture rtl of adsb_top is
 begin
 
     s_rst_active_high <= not rst_i;
-
-    process(clk_i)
-    begin
-        if rising_edge(clk_i) then
-            if s_rst_active_high = '1' then
-                s_led_preamble_reg <= '1';
-                s_led_crc_err_reg  <= '1';
-                s_led_valid_reg    <= '1';
-            else
-                if s_clean_data_valid = '1' then
-                    s_led_valid_reg <= not s_led_valid_reg;
-                end if;
-                -- Präambel Toggle auf LED 1
-                if s_preamble_detected = '1' then
-                    s_led_preamble_reg <= not s_led_preamble_reg;
-                end if;
-                
-                -- CRC Error Toggle auf LED 2
-                if s_crc_error = '1' then
-                    s_led_crc_err_reg <= not s_led_crc_err_reg;
-                end if;
-            end if;
-        end if;
-    end process;
-
-    led_preamble_o <= s_led_preamble_reg;
-    led_crc_err_o  <= s_led_crc_err_reg;
-    led_valid_o    <= s_led_valid_reg;
 
     -- 1. Instanz: Synchronisierung des asynchronen RF-Signals
     inst_oversampler : oversampler
