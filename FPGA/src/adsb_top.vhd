@@ -35,8 +35,6 @@ architecture rtl of adsb_top is
     signal s_led_crc_err_reg   : std_ulogic := '1';
     signal s_led_valid_reg     : std_ulogic := '1';
 
-    signal s_heartbeat_cnt : integer range 0 to 27000000 := 0;
-
     -- Komponenten-Deklarationen
     component oversampler is
         port (
@@ -122,16 +120,10 @@ begin
                 s_led_preamble_reg <= '1';
                 s_led_crc_err_reg  <= '1';
                 s_led_valid_reg    <= '1';
-                s_heartbeat_cnt    <= 0;
             else
-                -- Heartbeat auf LED 3 (Blinkt 2x pro Sekunde)
-                if s_heartbeat_cnt = 13500000 then
-                    s_heartbeat_cnt <= 0;
+                if s_clean_data_valid = '1' then
                     s_led_valid_reg <= not s_led_valid_reg;
-                else
-                    s_heartbeat_cnt <= s_heartbeat_cnt + 1;
                 end if;
-
                 -- Präambel Toggle auf LED 1
                 if s_preamble_detected = '1' then
                     s_led_preamble_reg <= not s_led_preamble_reg;
