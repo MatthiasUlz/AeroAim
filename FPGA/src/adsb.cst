@@ -5,10 +5,10 @@ IO_PORT "clk_i" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "rst_i" 3;
 IO_PORT "rst_i" IO_TYPE=LVCMOS18 PULL_MODE=UP;
 
-// UART zum PC (verbunden mit dem onboard BL702 Chip)
+// UART zum PC
 IO_LOC "tx_out" 17;
 IO_PORT "tx_out" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
-// HF-Eingang vom ESP32 (Bank 2, 3.3V)
-IO_LOC "rx_in" 27;
+// HF-Eingang vom ESP32 (Bank 1, 3.3V)
+IO_LOC "rx_in" 53;
 IO_PORT "rx_in" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
