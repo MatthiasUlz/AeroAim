@@ -24,3 +24,26 @@ gowin_*.txt
 
 
 *.drawio.dtmp
+
+# Python
+adsb-viewer/**/__pycache__/
+adsb-viewer/**/*.py[cod]
+adsb-viewer/**/*.so
+
+# Virtual Environments
+adsb-viewer/venv/
+adsb-viewer/env/
+adsb-viewer/.env/
+
+# Distribution / Build
+adsb-viewer/dist/
+adsb-viewer/build/
+adsb-viewer/*.egg-info/
+
+# IDEs
+.vscode/
+.idea/
+
+# Windows
+adsb-viewer/**/Thumbs.db
+adsb-viewer/**/desktop.ini
