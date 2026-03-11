@@ -1,0 +1,85 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{booktabs}
+\geometry{a4paper, left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+\usepackage{hyperref}
+
+\title{\textbf{Hardware-Spezifikation: ADS-B Analoges Front-End (1090 MHz)}}
+\author{HF-Empfangskette und Signalaufbereitung für FPGA}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Projektübersicht}
+Dieses Dokument beschreibt den Hardware-Aufbau des analogen Empfangspfads für ein ADS-B-Signal auf der Trägerfrequenz von $1090\,\text{MHz}$. Ziel der Schaltung ist es, das hochfrequente, amplitudenmodulierte (OOK/PPM) Luftfahrtsignal über eine Antenne zu empfangen, zu filtern, zu verstärken und die Hüllkurve zu demodulieren. Das analoge Basisbandsignal wird anschließend über einen High-Speed-Komparator in einen sauberen digitalen Bitstream gewandelt, der direkt in die I/O-Pins eines FPGAs eingespeist werden kann.
+
+\tableofcontents
+\newpage
+
+\section{Stufe 1: Antenne und Eingangsnetzwerk}
+Das Signal an der Antenne hat typischerweise eine Leistung von $-90\,\text{dBm}$ bis $-60\,\text{dBm}$. Eine saubere $50\,\Omega$-Anpassung ist essenziell.
+
+\begin{itemize}
+    \item \textbf{Antenne:} $1090\,\text{MHz}$ Groundplane- oder PCB-Dipolantenne.
+    \item \textbf{Steckverbinder:} SMA-Buchse (Edge-Mount) für bestes Hochfrequenzverhalten.
+    \item \textbf{DC-Block:} Ein Kondensator (z.\,B. $100\,\text{pF}$, Bauform 0402, C0G/NP0) in Serie, um statische Gleichspannung von der Antenne vom Rest der Schaltung fernzuhalten.
+\end{itemize}
+
+\section{Stufe 2: Selektion und rauscharme Verstärkung (LNA)}
+Da das Signal extrem schwach ist, muss es verstärkt werden. Um zu verhindern, dass starke Out-of-Band-Signale (Mobilfunk bei $900\,\text{MHz}$ oder WLAN) den Verstärker übersteuern (Sättigung), wird \textit{vor} und \textit{nach} dem Verstärker gefiltert.
+
+\subsection{Erster SAW-Filter (Pre-Filter)}
+Lässt nur den schmalen Bereich um $1090\,\text{MHz}$ durch.
+\begin{itemize}
+    \item \textbf{Empfohlenes Bauteil:} TA1090EC (Tai-Saw) oder B39112B5157U410 (Epcos/RF360).
+    \item \textbf{Eigenschaften:} Mittenfrequenz $1090\,\text{MHz}$, Bandbreite ca. $15\,\text{MHz}$, Insertion Loss (Dämpfung) ca. $2.5\,\text{dB}$.
+\end{itemize}
+
+\subsection{Low Noise Amplifier (LNA)}
+Hebt den Signalpegel massiv an, fügt dabei aber so wenig eigenes Rauschen wie möglich hinzu.
+\begin{itemize}
+    \item \textbf{Empfohlenes Bauteil:} MAX2659 (Analog Devices/Maxim) oder PSA4-5043+ (Mini-Circuits).
+    \item \textbf{Eigenschaften (MAX2659):} High-Gain ($20.5\,\text{dB}$), extrem niedrige Rauschzahl ($0.8\,\text{dB}$ Noise Figure), Versorgung $1.6\,\text{V}$ bis $3.3\,\text{V}$.
+\end{itemize}
+
+\subsection{Zweiter SAW-Filter (Post-Filter)}
+Ein baugleicher Filter wie am Eingang (z.\,B. TA1090EC). Dieser filtert das vom LNA erzeugte Breitbandrauschen weg, bevor das Signal in den empfindlichen Demodulator gelangt.
+
+\newpage
+
+\section{Stufe 3: Hüllkurvendemodulation (Log-Amp)}
+Hier wird die Trägerfrequenz von $1090\,\text{MHz}$ entfernt. Übrig bleibt die Hüllkurve (das Basisbandsignal), deren Pulse typischerweise $0.5\,\mu\text{s}$ lang sind. Der Baustein gibt eine Spannung aus, die proportional zur HF-Eingangsleistung (in dB) ist.
+
+\begin{itemize}
+    \item \textbf{Empfohlenes Bauteil:} AD8313 (Analog Devices).
+    \item \textbf{Eigenschaften:} Frequenzbereich $0.1$ bis $2.5\,\text{GHz}$, hoher Dynamikbereich ($70\,\text{dB}$), sehr schnelle Anstiegszeit (ca. $40\,\text{ns}$), was ideal für die schnellen ADS-B Pulse ($1\,\text{Mbit/s}$) ist.
+    \item \textbf{Signalpegel:} Das Ausgangssignal (VOUT) des AD8313 variiert im Bereich von ca. $0.5\,\text{V}$ (kein Signal) bis ca. $1.5\,\text{V}$ (starkes Signal).
+\end{itemize}
+
+\section{Stufe 4: Digitalisierung für das FPGA (Komparator)}
+Das Ausgangssignal des AD8313 ist analog. Das FPGA benötigt jedoch steile digitale Flanken (z.\,B. LVCMOS 3.3V). Ein High-Speed-Komparator vergleicht das analoge Signal mit einer einstellbaren Schwellenspannung (Threshold).
+
+\begin{itemize}
+    \item \textbf{Empfohlenes Bauteil:} TLV3501 (Texas Instruments) oder ADCMP600 (Analog Devices).
+    \item \textbf{Eigenschaften (TLV3501):} Extrem schnelles Rail-to-Rail-Verhalten, Propagation Delay von nur $4.5\,\text{ns}$ (wichtig, um die Pulsbreiten von $0.5\,\mu\text{s}$ nicht zu verzerren).
+    \item \textbf{Threshold-Einstellung:} Die Referenzspannung am invertierenden Eingang des Komparators wird über ein Präzisionspotentiometer (z.\,B. $10\,\text{k}\Omega$ Multiturn) oder einen einfachen I2C-Digital-Analog-Wandler (DAC) eingestellt. Dies erlaubt die Justierung der Empfindlichkeit (Ausblenden von Grundrauschen).
+    \item \textbf{Ausgang:} Das Signal am Output-Pin geht nun direkt und ohne Umwege in einen digitalen Input-Pin des FPGAs.
+\end{itemize}
+
+\newpage
+
+\section{Wichtige Layout-Richtlinien (PCB-Design)}
+Da die Schaltung im GHz-Bereich arbeitet, ist das Leiterplatten-Layout genauso wichtig wie der Schaltplan selbst:
+\begin{enumerate}
+    \item \textbf{Impedanzkontrolle:} Alle Leiterbahnen von der Antenne bis zum AD8313 müssen als impedanzkontrollierte $50\,\Omega$ Koplanar- oder Microstrip-Leitungen ausgeführt werden.
+    \item \textbf{Ground-Plane:} Eine durchgehende Massefläche (GND) auf der Unterseite der Leiterplatte (z.\,B. bei einem 2-Layer oder 4-Layer FR4-Board) ist zwingend erforderlich. Zahlreiche Vias entlang der HF-Leiterbahnen ("Via Stitching") verhindern unerwünschte Abstrahlungen und Kopplungen.
+    \item \textbf{Entkopplung:} Jeder IC (LNA, Log-Amp, Komparator) benötigt direkt am VCC-Pin eigene Entkopplungskondensatoren (typischerweise $100\,\text{pF}$ für HF und $100\,\text{nF}$ für tiefere Frequenzen).
+\end{enumerate}
+
+\end{document}
