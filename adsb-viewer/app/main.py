@@ -4,15 +4,24 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from app.websocket_manager import manager
 from app.serial_reader import read_serial
+from app.decoder import decoder
 import asyncio
+
+async def cleanup_task():
+    while True:
+        await asyncio.sleep(10)
+        for icao in decoder.remove_stale(timeout=60):
+            await manager.broadcast({"icao": icao, "action": "delete"})
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startet den Serial-Reader im Hintergrund beim Serverstart
-    task = asyncio.create_task(read_serial())
+    serialTask = asyncio.create_task(read_serial())
+    cleanTask = asyncio.create_task(cleanup_task())
     yield
     # Beendet den Task sauber beim Herunterfahren des Servers
-    task.cancel()
+    serialTask.cancel()
+    cleanTask.cancel()
 
 app = FastAPI(lifespan=lifespan)
 
