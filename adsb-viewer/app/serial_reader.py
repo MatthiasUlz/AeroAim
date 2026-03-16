@@ -15,7 +15,7 @@ class BeastParser:
             self.buffer.extend(chunk)
 
     def _get_len(self, mtype: int) -> int:
-        return 16 if mtype == 0x32 else 23 if mtype == 0x33 else 11 if mtype == 0x31 else 0
+        return 9 if mtype == 0x32 else 16 if mtype == 0x33 else 0
 
     def _get_end(self, start: int, length: int) -> int:
         end = start + length
@@ -30,7 +30,7 @@ class BeastParser:
         if end > len(self.buffer): return "INCOMPLETE"
         packet = self.buffer[start:end].replace(b'\x1a\x1a', b'\x1a')
         del self.buffer[:end]
-        return packet[9:].hex().upper() if len(packet) == length and mtype in (0x32, 0x33) else None
+        return packet[2:].hex().upper() if len(packet) == length and mtype in (0x32, 0x33) else None
 
     def extract_messages(self) -> list[str]:
         msgs = []
