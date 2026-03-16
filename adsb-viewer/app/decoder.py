@@ -14,7 +14,7 @@ class ADSBDecoder:
 
     def _get_aircraft(self, icao: str) -> dict:
         if icao not in self.aircraft:
-            self.aircraft[icao] = {"icao": icao, "call": icao, "lat": None, "lon": None, "t0": None, "t1": None, "msg0": None, "msg1": None}
+            self.aircraft[icao] = {"icao": icao, "call": icao, "lat": None, "lon": None, "t0": None, "t1": None, "msg0": None, "msg1": None, "last_seen": time.time()}
         return self.aircraft[icao]
 
     def _update_callsign(self, ac: dict, msg: str) -> bool:
@@ -42,6 +42,7 @@ class ADSBDecoder:
 
     def _handle_message(self, ac: dict, msg: str) -> bool:
         tc = pms.typecode(msg)
+        ac["last_seen"] = time.time()
         if 1 <= tc <= 4:
             return self._update_callsign(ac, msg)
         if 9 <= tc <= 18:
@@ -61,5 +62,12 @@ class ADSBDecoder:
             return self._format_result(ac, updated)
         except Exception:
             return None
+        
+    def remove_stale(self, timeout: int = 60) -> list[str]:
+        now = time.time()
+        stale = [icao for icao, ac in self.aircraft.items() if now - ac["last_seen"] > timeout]
+        for icao in stale:
+            del self.aircraft[icao]
+        return stale
 
 decoder = ADSBDecoder()
