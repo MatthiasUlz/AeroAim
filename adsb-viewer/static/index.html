@@ -2,10 +2,22 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>AeroAim ADS-B</title>
+    <title>AeroAim ADS-B Viewer</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { 
+            margin: 0; 
+            padding: 0; 
+        }
+        #map { 
+            width: 100vw; 
+            height: 100vh; 
+        }
+    </style>
 </head>
 <body>
-    <h1>AeroAim Viewer</h1>
-    <p>Das statische Frontend wird erfolgreich geladen.</p>
+    <div id="map"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/map.js"></script>
 </body>
 </html>
