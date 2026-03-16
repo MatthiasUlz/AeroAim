@@ -1,4 +1,5 @@
 import serial
+import serial.tools.list_ports
 import asyncio
 from app.websocket_manager import manager
 
