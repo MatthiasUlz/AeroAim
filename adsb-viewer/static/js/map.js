@@ -15,6 +15,14 @@ socket.onopen = function() {
 socket.onmessage = function(event) {
     const data = JSON.parse(event.data);
 
+    if (data.action === "delete") {
+        if (planes[data.icao]) {
+            map.removeLayer(planes[data.icao]);
+            delete planes[data.icao];
+        }
+        return;
+    }
+
     if (planes[data.icao]) {
         planes[data.icao].setLatLng([data.lat, data.lon]);
     } else {
