@@ -1,4 +1,6 @@
 #include <stdint.h>
+#include <string.h>
+#include <math.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/rmt_tx.h"
@@ -7,11 +9,53 @@
 #define RMT_TICK_HZ 2000000 // 2 MHz Taktung -> 1 Tick = 0.5 µs
 #define ADSB_CRC_POLY 0xFFF409
 
+typedef struct {
+    float lat;
+    float lon;
+    int alt;
+    uint32_t icao;
+} aircraft_t;
 
-// Beispiel-Nachricht: 112-Bit Extended Squitter (Airborne Position)
-uint8_t adsb_msg[14] = {
-    0x8D, 0x48, 0x40, 0xD6, 0x20, 0x2C, 0xC3, 0x71, 0xC3, 0x2C, 0xE0, 0x00, 0x00, 0x00
-};
+aircraft_t my_plane = {47.00, 15.44, 30000, 0x440123}; // Start südlich von Graz
+uint8_t adsb_msg[14];
+
+void write_bits(uint8_t *buf, uint32_t val, int bit_pos, int len) {
+    for (int i = 0; i < len; i++) {
+        if ((val >> (len - 1 - i)) & 1)
+            buf[(bit_pos + i) / 8] |= (1 << (7 - ((bit_pos + i) % 8)));
+        else
+            buf[(bit_pos + i) / 8] &= ~(1 << (7 - ((bit_pos + i) % 8)));
+    }
+}
+
+void encode_adsb_pos(uint8_t *msg, uint32_t icao, float lat, float lon, int alt, int odd) {
+    memset(msg, 0, 14);
+    write_bits(msg, 17, 0, 5);          // DF 17
+    write_bits(msg, 5, 5, 3);           // Capability (5 = Airborne)
+    write_bits(msg, icao, 8, 24);       // ICAO
+    write_bits(msg, 11, 32, 5);         // Typecode 11
+    
+    uint32_t alt_enc = (alt + 1000) / 25;
+    write_bits(msg, alt_enc, 40, 12);   
+    
+    write_bits(msg, 0, 52, 1);          
+    write_bits(msg, odd, 53, 1);        
+    
+    // CPR Mapping
+    float d_lat = odd ? (360.0f / 59.0f) : (360.0f / 60.0f);
+    uint32_t lat_cpr = (uint32_t)((fmodf(lat, d_lat) / d_lat) * 131072);
+    uint32_t lon_cpr = (uint32_t)((fmodf(lon, d_lat) / d_lat) * 131072); // Vereinfacht
+    
+    write_bits(msg, lat_cpr, 54, 17);
+    write_bits(msg, lon_cpr, 71, 17);
+}
+
+
+void update_flight_physics(aircraft_t *ac) {
+    ac->lat += 0.001; // Flug nach Norden
+    ac->lon += 0.0002;
+    if (ac->lat > 47.8) ac->lat = 46.8; // Reset wenn am Ennstal vorbei
+}
 
 // 24-Bit CRC Berechnung für ADS-B
 void calculate_crc(uint8_t *msg) {
@@ -72,7 +116,15 @@ void app_main(void) {
         .loop_count = 0, // Keine Hardware-Schleife, Steuerung über FreeRTOS
     };
 
+    int frame_count = 0;
+
     while (1) {
+        my_plane.lat += 0.0005; // Langsamere Bewegung für flüssige Karte
+        my_plane.lon += 0.0001;
+        if (my_plane.lat > 47.5) my_plane.lat = 47.0;
+
+        int is_odd = frame_count % 2;
+        encode_adsb_pos(adsb_msg, my_plane.icao, my_plane.lat, my_plane.lon, my_plane.alt, is_odd);
         calculate_crc(adsb_msg);
 
         // 2. Daten definieren (Manchester-Codierung)
@@ -87,6 +139,8 @@ void app_main(void) {
 
         rmt_transmit(tx_chan, copy_encoder, symbols, sizeof(symbols), &tx_config);
         rmt_tx_wait_all_done(tx_chan, -1);
+        
+        frame_count++;
         vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
