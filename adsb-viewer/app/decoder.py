@@ -42,9 +42,9 @@ class ADSBDecoder:
 
     def _update_velocity(self, ac: dict, msg: str) -> bool:
         vel = pms.adsb.velocity(msg)
-        if vel:
-            # vel enthaelt: (speed, heading, vertical_rate, speed_type, vert_rate_src)
-            ac["speed"], ac["heading"], _, _, _ = vel
+        if vel and len(vel) >= 2:
+            ac["speed"] = vel[0]
+            ac["heading"] = vel[1]
             return True
         return False
 
