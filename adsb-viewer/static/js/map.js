@@ -41,7 +41,7 @@ socket.onmessage = function(event) {
 
     const altMeter = data.alt ? Math.round(data.alt * 0.3048) : null;
     const altText = altMeter ? `<br>Alt: ${altMeter} m` : '';
-    
+
     const popupText = `Callsign: ${callsign}${speedText}${altText}`;
 
     if (planes[data.icao]) {
@@ -54,8 +54,18 @@ socket.onmessage = function(event) {
         planes[data.icao].setPopupContent(popupText);
     } else {
         const heading = data.heading || 0;
-        planes[data.icao] = L.marker([data.lat, data.lon], {icon: getPlaneIcon(heading)})
+        const marker = L.marker([data.lat, data.lon], {icon: getPlaneIcon(heading)})
             .addTo(map)
-            .bindPopup(popupText);
+            .bindPopup(popupText, { closeButton: false });
+
+        marker.on('mouseover', function (e) {
+            this.openPopup();
+        });
+
+        marker.on('mouseout', function (e) {
+            this.closePopup();
+        });
+
+        planes[data.icao] = marker;
     }
 };
