@@ -28,6 +28,27 @@ void write_bits(uint8_t *buf, uint32_t val, int bit_pos, int len) {
     }
 }
 
+uint8_t char_to_adsb(char c) {
+    if (c >= 'A' && c <= 'Z') return c - 'A' + 1;
+    if (c >= '0' && c <= '9') return c - '0' + 48;
+    return 32; // Leerzeichen als Fallback
+}
+
+// Generiert die Identifikations-Nachricht (Typecode 4)
+void encode_adsb_ident(uint8_t *msg, uint32_t icao, const char *callsign) {
+    memset(msg, 0, 14);
+    write_bits(msg, 17, 0, 5);      // DF 17
+    write_bits(msg, 5, 5, 3);       // Capability (5 = Airborne)
+    write_bits(msg, icao, 8, 24);   // ICAO
+    write_bits(msg, 4, 32, 5);      // Typecode 4
+    write_bits(msg, 1, 37, 3);      // Category (0 = No Category)
+
+    for (int i = 0; i < 8; i++) {
+        char c = (i < strlen(callsign)) ? callsign[i] : ' ';
+        write_bits(msg, char_to_adsb(c), 40 + (i * 6), 6);
+    }
+}
+
 void encode_adsb_pos(uint8_t *msg, uint32_t icao, float lat, float lon, int alt, int odd) {
     memset(msg, 0, 14);
     write_bits(msg, 17, 0, 5);          // DF 17
@@ -123,8 +144,13 @@ void app_main(void) {
         my_plane.lon += 0.0001;
         if (my_plane.lat > 47.5) my_plane.lat = 47.0;
 
-        int is_odd = frame_count % 2;
-        encode_adsb_pos(adsb_msg, my_plane.icao, my_plane.lat, my_plane.lon, my_plane.alt, is_odd);
+        if (frame_count % 5 == 0) {
+            encode_adsb_ident(adsb_msg, my_plane.icao, "AEROAIM1");
+        } else {
+            int is_odd = frame_count % 2;
+            encode_adsb_pos(adsb_msg, my_plane.icao, my_plane.lat, my_plane.lon, my_plane.alt, is_odd);
+        }
+        
         calculate_crc(adsb_msg);
 
         // 2. Daten definieren (Manchester-Codierung)
