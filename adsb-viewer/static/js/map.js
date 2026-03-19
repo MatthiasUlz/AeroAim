@@ -35,8 +35,13 @@ socket.onmessage = function(event) {
     }
 
     const callsign = data.call || data.icao;
-    const speedText = data.speed ? `<br>Speed: ${Math.round(data.speed)} kt` : '';
-    const altText = data.alt ? `<br>Alt: ${data.alt} ft` : '';
+
+    const speedKmH = data.speed ? Math.round(data.speed * 1.852) : null;
+    const speedText = speedKmH ? `<br>Speed: ${speedKmH} km/h` : '';
+
+    const altMeter = data.alt ? Math.round(data.alt * 0.3048) : null;
+    const altText = altMeter ? `<br>Alt: ${altMeter} m` : '';
+    
     const popupText = `Callsign: ${callsign}${speedText}${altText}`;
 
     if (planes[data.icao]) {
