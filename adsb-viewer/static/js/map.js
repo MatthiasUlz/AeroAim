@@ -36,7 +36,8 @@ socket.onmessage = function(event) {
 
     const callsign = data.call || data.icao;
     const speedText = data.speed ? `<br>Speed: ${Math.round(data.speed)} kt` : '';
-    const popupText = `Callsign: ${callsign}${speedText}`;
+    const altText = data.alt ? `<br>Alt: ${data.alt} ft` : '';
+    const popupText = `Callsign: ${callsign}${speedText}${altText}`;
 
     if (planes[data.icao]) {
         planes[data.icao].setLatLng([data.lat, data.lon]);
