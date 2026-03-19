@@ -34,6 +34,21 @@ uint8_t char_to_adsb(char c) {
     return 32; // Leerzeichen als Fallback
 }
 
+// Generiert die Identifikations-Nachricht (Typecode 4)
+void encode_adsb_ident(uint8_t *msg, uint32_t icao, const char *callsign) {
+    memset(msg, 0, 14);
+    write_bits(msg, 17, 0, 5);      // DF 17
+    write_bits(msg, 5, 5, 3);       // Capability (5 = Airborne)
+    write_bits(msg, icao, 8, 24);   // ICAO
+    write_bits(msg, 4, 32, 5);      // Typecode 4
+    write_bits(msg, 0, 37, 3);      // Category (0 = No Category)
+
+    for (int i = 0; i < 8; i++) {
+        char c = (i < strlen(callsign)) ? callsign[i] : ' ';
+        write_bits(msg, char_to_adsb(c), 40 + (i * 6), 6);
+    }
+}
+
 void encode_adsb_pos(uint8_t *msg, uint32_t icao, float lat, float lon, int alt, int odd) {
     memset(msg, 0, 14);
     write_bits(msg, 17, 0, 5);          // DF 17
