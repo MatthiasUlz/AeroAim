@@ -14,7 +14,18 @@ class ADSBDecoder:
 
     def _get_aircraft(self, icao: str) -> dict:
         if icao not in self.aircraft:
-            self.aircraft[icao] = {"icao": icao, "call": icao, "lat": None, "lon": None, "t0": None, "t1": None, "msg0": None, "msg1": None, "last_seen": time.time()}
+            self.aircraft[icao] = {"icao": icao, 
+                                   "call": icao, 
+                                   "lat": None, 
+                                   "lon": None, 
+                                   "t0": None, 
+                                   "t1": None, 
+                                   "alt": None,
+                                   "msg0": None, 
+                                   "msg1": None, 
+                                   "heading": None, 
+                                   "speed": None, 
+                                   "last_seen": time.time()}
         return self.aircraft[icao]
 
     def _update_callsign(self, ac: dict, msg: str) -> bool:
@@ -40,18 +51,41 @@ class ADSBDecoder:
         self._store_position_msg(ac, msg)
         return self._calc_position(ac)
 
+    def _update_velocity(self, ac: dict, msg: str) -> bool:
+        vel = pms.adsb.velocity(msg)
+        if vel and len(vel) >= 2:
+            ac["speed"] = vel[0]
+            ac["heading"] = vel[1]
+            return True
+        return False
+    
+    def _update_altitude(self, ac: dict, msg: str):
+        # Extrahiert die Hoehe in Fuss (ft)
+        alt = pms.adsb.altitude(msg)
+        if alt is not None:
+            ac["alt"] = alt
+
     def _handle_message(self, ac: dict, msg: str) -> bool:
         tc = pms.typecode(msg)
         ac["last_seen"] = time.time()
         if 1 <= tc <= 4:
             return self._update_callsign(ac, msg)
         if 9 <= tc <= 18:
+            self._update_altitude(ac, msg)
             return self._update_position(ac, msg)
+        if tc == 19:
+            return self._update_velocity(ac, msg)
         return False
 
     def _format_result(self, ac: dict, updated: bool) -> dict | None:
         if updated and ac["lat"] and ac["lon"]:
-            return {"icao": ac["icao"], "lat": ac["lat"], "lon": ac["lon"], "call": ac["call"]}
+            return {"icao": ac["icao"], 
+                    "lat": ac["lat"], 
+                    "lon": ac["lon"], 
+                    "call": ac["call"], 
+                    "heading": ac["heading"], 
+                    "speed": ac["speed"],
+                    "alt": ac["alt"]}
         return None
 
     def process(self, msg: str) -> dict | None:
