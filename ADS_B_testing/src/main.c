@@ -49,6 +49,42 @@ void encode_adsb_ident(uint8_t *msg, uint32_t icao, const char *callsign) {
     }
 }
 
+// Generiert die Geschwindigkeits-Nachricht (Typecode 19, Subtype 1)
+void encode_adsb_velocity(uint8_t *msg, uint32_t icao, int speed_knots, float heading_deg) {
+    memset(msg, 0, 14);
+    write_bits(msg, 17, 0, 5);      // DF 17
+    write_bits(msg, 5, 5, 3);       // Capability
+    write_bits(msg, icao, 8, 24);   // ICAO
+    
+    write_bits(msg, 19, 32, 5);     // Typecode 19
+    write_bits(msg, 1, 37, 3);      // Subtype 1 (Normal velocity)
+    write_bits(msg, 0, 40, 5);      // Intent, IFR, NACv (0 = no info)
+
+    // Kurs in Bogenmass und Vektoren aufteilen
+    float rad = heading_deg * M_PI / 180.0;
+    float v_ew = speed_knots * sin(rad);
+    float v_ns = speed_knots * cos(rad);
+
+    // Vorzeichen (1 = West / Sued)
+    int dir_ew = (v_ew < 0) ? 1 : 0;
+    int dir_ns = (v_ns < 0) ? 1 : 0;
+
+    // Werte (Geschwindigkeit + 1, 0 = Keine Information)
+    int val_ew = (int)fabs(v_ew) + 1;
+    if (val_ew > 1023) val_ew = 1023; // Max 10 Bit
+    
+    int val_ns = (int)fabs(v_ns) + 1;
+    if (val_ns > 1023) val_ns = 1023;
+
+    write_bits(msg, dir_ew, 45, 1);
+    write_bits(msg, val_ew, 46, 10);
+    write_bits(msg, dir_ns, 56, 1);
+    write_bits(msg, val_ns, 57, 10);
+    
+    // Vertikale Rate und Differenz auf 0 belassen
+    write_bits(msg, 0, 67, 21);
+}
+
 void encode_adsb_pos(uint8_t *msg, uint32_t icao, float lat, float lon, int alt, int odd) {
     memset(msg, 0, 14);
     write_bits(msg, 17, 0, 5);          // DF 17
@@ -146,6 +182,8 @@ void app_main(void) {
 
         if (frame_count % 5 == 0) {
             encode_adsb_ident(adsb_msg, my_plane.icao, "AEROAIM1");
+        } else if (frame_count % 5 == 1) {
+            encode_adsb_velocity(adsb_msg, my_plane.icao, 400, 11.3);
         } else {
             int is_odd = frame_count % 2;
             encode_adsb_pos(adsb_msg, my_plane.icao, my_plane.lat, my_plane.lon, my_plane.alt, is_odd);
