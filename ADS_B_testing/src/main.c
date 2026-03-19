@@ -109,9 +109,9 @@ void encode_adsb_pos(uint8_t *msg, uint32_t icao, float lat, float lon, int alt,
 
 
 void update_flight_physics(aircraft_t *ac) {
-    ac->lat += 0.001; // Flug nach Norden
-    ac->lon += 0.0002;
-    if (ac->lat > 47.8) ac->lat = 46.8; // Reset wenn am Ennstal vorbei
+    //ac->lat += 0.001; // Flug nach Norden
+    ac->lon += 0.001;
+    if (ac->lon > 16) ac->lat = 15.0; // Reset wenn am Ennstal vorbei
 }
 
 // 24-Bit CRC Berechnung für ADS-B
@@ -176,14 +176,13 @@ void app_main(void) {
     int frame_count = 0;
 
     while (1) {
-        my_plane.lat += 0.0005; // Langsamere Bewegung für flüssige Karte
-        my_plane.lon += 0.0001;
-        if (my_plane.lat > 47.5) my_plane.lat = 47.0;
+        my_plane.lon += 0.001;
+        if (my_plane.lon > 16.0) my_plane.lon = 15.0;
 
         if (frame_count % 5 == 0) {
             encode_adsb_ident(adsb_msg, my_plane.icao, "AEROAIM1");
         } else if (frame_count % 5 == 1) {
-            encode_adsb_velocity(adsb_msg, my_plane.icao, 400, 11.3);
+            encode_adsb_velocity(adsb_msg, my_plane.icao, 400, 90.0);
         } else {
             int is_odd = frame_count % 2;
             encode_adsb_pos(adsb_msg, my_plane.icao, my_plane.lat, my_plane.lon, my_plane.alt, is_odd);
