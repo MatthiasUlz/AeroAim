@@ -21,6 +21,13 @@ if ("geolocation" in navigator) {
                 iconSize: [12, 12]
             })
         }).addTo(map).bindPopup("Mein Standort");
+
+        // Daten an Backend schicken
+        fetch('/api/location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lat: userLat, lon: userLon })
+        }).catch(err => console.error("Error sending location:", err));
         
         console.log(`Standort ermittelt: ${userLat}, ${userLon}`);
     }, function(error) {
