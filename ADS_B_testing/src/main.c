@@ -41,7 +41,7 @@ void encode_adsb_ident(uint8_t *msg, uint32_t icao, const char *callsign) {
     write_bits(msg, 5, 5, 3);       // Capability (5 = Airborne)
     write_bits(msg, icao, 8, 24);   // ICAO
     write_bits(msg, 4, 32, 5);      // Typecode 4
-    write_bits(msg, 0, 37, 3);      // Category (0 = No Category)
+    write_bits(msg, 1, 37, 3);      // Category (0 = No Category)
 
     for (int i = 0; i < 8; i++) {
         char c = (i < strlen(callsign)) ? callsign[i] : ' ';
