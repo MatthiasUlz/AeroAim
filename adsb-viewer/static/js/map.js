@@ -5,6 +5,29 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap'
 }).addTo(map);
 
+if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(function(position) {
+        const userLat = position.coords.latitude;
+        const userLon = position.coords.longitude;
+        
+        // Karte auf den User-Standort zentrieren
+        map.setView([userLat, userLon], 12);
+        
+        // Optional: Marker für den eigenen Standort setzen, ENTFERNEN WENN NICHT BENÖTIGT
+        L.marker([userLat, userLon], {
+            icon: L.divIcon({
+                html: '<div style="background-color: blue; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white;"></div>',
+                className: 'user-location-icon',
+                iconSize: [12, 12]
+            })
+        }).addTo(map).bindPopup("Mein Standort");
+        
+        console.log(`Standort ermittelt: ${userLat}, ${userLon}`);
+    }, function(error) {
+        console.warn("Standortzugriff verweigert oder Fehler:", error.message);
+    });
+}
+
 function getPlaneIcon(heading) {
     return L.divIcon({
         html: `<div style="transform: rotate(${heading || 0}deg); transform-origin: center; width: 24px; height: 24px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="black"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></div>`,        
