@@ -7,6 +7,10 @@ class ADSBDecoder:
         self.ref_lat = 47.0707
         self.ref_lon = 15.4395
 
+    def set_location(self, lat: float, lon: float):
+        self.ref_lat = lat
+        self.ref_lon = lon
+
     def _is_valid(self, msg: str) -> bool:
         if len(msg) not in (14, 28): return False
         if pms.df(msg) != 17: return False
