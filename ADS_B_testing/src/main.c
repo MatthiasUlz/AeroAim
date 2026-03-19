@@ -28,6 +28,12 @@ void write_bits(uint8_t *buf, uint32_t val, int bit_pos, int len) {
     }
 }
 
+uint8_t char_to_adsb(char c) {
+    if (c >= 'A' && c <= 'Z') return c - 'A' + 1;
+    if (c >= '0' && c <= '9') return c - '0' + 48;
+    return 32; // Leerzeichen als Fallback
+}
+
 void encode_adsb_pos(uint8_t *msg, uint32_t icao, float lat, float lon, int alt, int odd) {
     memset(msg, 0, 14);
     write_bits(msg, 17, 0, 5);          // DF 17
