@@ -144,8 +144,13 @@ void app_main(void) {
         my_plane.lon += 0.0001;
         if (my_plane.lat > 47.5) my_plane.lat = 47.0;
 
-        int is_odd = frame_count % 2;
-        encode_adsb_pos(adsb_msg, my_plane.icao, my_plane.lat, my_plane.lon, my_plane.alt, is_odd);
+        if (frame_count % 5 == 0) {
+            encode_adsb_ident(adsb_msg, my_plane.icao, "AEROAIM1");
+        } else {
+            int is_odd = frame_count % 2;
+            encode_adsb_pos(adsb_msg, my_plane.icao, my_plane.lat, my_plane.lon, my_plane.alt, is_odd);
+        }
+        
         calculate_crc(adsb_msg);
 
         // 2. Daten definieren (Manchester-Codierung)
