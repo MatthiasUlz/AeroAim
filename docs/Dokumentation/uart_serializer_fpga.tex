@@ -1,5 +1,5 @@
 \subsection{UART-Serializer (Byte-Segmentierung)}
-Der UART-Serializer fungiert als Schnittstellen-Adapter zwischen der parallelen Datenverarbeitung des FPGAs und der seriellen Datenübertragung. Da der nachfolgende UART-Sender (\texttt{uart\_tx}) technisch bedingt nur 8-Bit-Blöcke (Bytes) verarbeiten kann, muss die 112 Bit breite ADS-B-Payload in 14 einzelne Bytes zerlegt und sequenziell übertragen werden.
+Der UART-Serializer fungiert als Schnittstellen-Adapter zwischen der parallelen Datenverarbeitung des FPGAs und der seriellen Datenübertragung. Da der nachfolgende UART-Sender (\texttt{uart\_tx}) technisch bedingt nur 8-Bit-Blöcke (Bytes) verarbeiten kann, muss die 112 Bit breite ADS-B-Payload zuzüglich einer 2-Byte Mini-Beast-Präambel (\texttt{0x1A}, \texttt{0x33}) in insgesamt 16 einzelne Bytes zerlegt und sequenziell übertragen werden.
 
 Das Modul speichert das vom CRC-Checker validierte Datenwort in ein internes Schieberegister und wickelt das asynchrone Handshake-Protokoll (\texttt{tx\_start\_o} und \texttt{tx\_busy\_i}) über eine 4-stufige State-Machine ab. Dabei wird das höchstwertige Byte (MSB, Bits 111 bis 104) als Erstes versendet.
 
@@ -20,7 +20,7 @@ Das Modul speichert das vom CRC-Checker validierte Datenwort in ein internes Sch
 \end{table}
 
 \subsubsection*{Ablaufsteuerung und Schieberegister}
-Sobald das Modul den \texttt{data\_valid\_i}-Impuls empfängt, wird der interne Byte-Zähler auf 14 gesetzt. Nach jedem vollständig gesendeten Byte wird das 112-Bit-Register um 8 Bit nach links verschoben (\texttt{sr(103 downto 0) \& "00000000"}), sodass das nächste zu sendende Byte automatisch an die oberste Position rückt. Dieser Vorgang wiederholt sich, bis der Zähler null erreicht.
+Sobald das Modul den \texttt{data\_valid\_i}-Impuls empfängt, wird der interne Byte-Zähler auf 16 gesetzt. In den ersten beiden Durchläufen (Zähler 16 und 15) überträgt das Modul die fest codierten Präambel-Bytes \texttt{0x1A} und \texttt{0x33}. Ab Zählerstand 14 folgt die Payload. Nach jedem vollständig gesendeten Payload-Byte wird das 112-Bit-Register um 8 Bit nach links verschoben (\texttt{sr(103 downto 0) \& "00000000"}), sodass das nächste zu sendende Byte automatisch an die oberste Position rückt. Dieser Vorgang wiederholt sich, bis der Zähler null erreicht.
 
 
 \begin{figure}[H]
@@ -48,7 +48,7 @@ Sobald das Modul den \texttt{data\_valid\_i}-Impuls empfängt, wird der interne 
             
             \draw[arrow] (wait_ack) |- node[right, pos=0.25, label_style] {\texttt{tx\_busy\_i = '1'} \\ (Start = '0')} (wait_done);
             
-            \draw[arrow] (wait_done) -| node[left, pos=0.25, label_style] {Shift Left \& Dec Zähler \\ Zähler > 1} (send);
+            \draw[arrow] (wait_done) -| node[left, pos=0.25, label_style] {Dec Zähler \\ Shift falls Zähler $\le$ 14 \\ Zähler > 1} (send);
             
             \draw[arrow] (wait_done) -| node[below, pos=0.25, label_style] {Zähler = 1 \\ (Alle gesendet)} (idle);
             
