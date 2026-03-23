@@ -66,14 +66,18 @@ socket.onmessage = function(event) {
 
     const callsign = data.call || data.icao;
 
+    const regText = (data.registration && data.registration !== "N/A") ? `<br>Reg: ${data.registration}` : '';
+    const typeText = (data.typecode && data.typecode !== "N/A") ? `<br>Typ: ${data.typecode}` : '';
+    const opText = (data.operator && data.operator !== "N/A") ? `<br>Airline: ${data.operator}` : '';
+
     const speedKmH = data.speed ? Math.round(data.speed * 1.852) : null;
     const speedText = speedKmH ? `<br>Speed: ${speedKmH} km/h` : '';
 
     const altMeter = data.alt ? Math.round(data.alt * 0.3048) : null;
     const altText = altMeter ? `<br>Alt: ${altMeter} m` : '';
 
-    const popupText = `Callsign: ${callsign}${speedText}${altText}`;
-
+    const popupText = `<strong>${callsign}</strong>${regText}${typeText}${opText}${speedText}${altText}`;
+    
     if (planes[data.icao]) {
         planes[data.icao].setLatLng([data.lat, data.lon]);
 
