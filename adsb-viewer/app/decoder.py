@@ -1,5 +1,7 @@
 import pyModeS as pms
 import time
+import asyncio
+from app import database
 
 class ADSBDecoder:
     def __init__(self):
@@ -29,8 +31,31 @@ class ADSBDecoder:
                                    "msg1": None, 
                                    "heading": None, 
                                    "speed": None, 
-                                   "last_seen": time.time()}
+                                   "last_seen": time.time(),
+                                   "registration": None,
+                                   "typecode": None,
+                                   "operator": None,
+                                   "fetching_meta": False}
         return self.aircraft[icao]
+
+    def _check_metadata(self, ac: dict):
+        # Wenn Metadaten noch nicht im RAM sind...
+        if ac["registration"] is None:
+            # 1. In der lokalen SQLite-DB nachschauen (geht in Millisekunden)
+            meta = database.get_metadata(ac["icao"])
+            if meta:
+                ac["registration"] = meta["registration"]
+                ac["typecode"] = meta["typecode"]
+                ac["operator"] = meta["operator"]
+            # 2. Wenn nicht in DB und noch kein API-Call laeuft -> API asynchron abfragen
+            elif not ac["fetching_meta"]:
+                ac["fetching_meta"] = True
+                try:
+                    # Startet den API-Request im Hintergrund, ohne den Decoder zu blockieren
+                    loop = asyncio.get_running_loop()
+                    loop.create_task(database.fetch_and_store(ac["icao"]))
+                except RuntimeError:
+                    pass
 
     def _update_callsign(self, ac: dict, msg: str) -> bool:
         ac["call"] = pms.adsb.callsign(msg).strip('_')
@@ -72,6 +97,9 @@ class ADSBDecoder:
     def _handle_message(self, ac: dict, msg: str) -> bool:
         tc = pms.typecode(msg)
         ac["last_seen"] = time.time()
+
+        self._check_metadata(ac)
+
         if 1 <= tc <= 4:
             return self._update_callsign(ac, msg)
         if 9 <= tc <= 18:
@@ -89,7 +117,10 @@ class ADSBDecoder:
                     "call": ac["call"], 
                     "heading": ac["heading"], 
                     "speed": ac["speed"],
-                    "alt": ac["alt"]}
+                    "alt": ac["alt"],
+                    "registration": ac["registration"],
+                    "typecode": ac["typecode"],
+                    "operator": ac["operator"]}
         return None
 
     def process(self, msg: str) -> dict | None:
