@@ -44,6 +44,39 @@ function getPlaneIcon(heading) {
     });
 }
 
+function updateDashboard(data) {
+    const tbody = document.getElementById('aircraft-list');
+    let row = document.getElementById(`row-${data.icao}`);
+
+    const callsign = data.call || data.icao;
+    const typecode = (data.typecode && data.typecode !== "N/A") ? data.typecode : '-';
+    const alt = data.alt ? Math.round(data.alt * 0.3048) : '-';
+    const speed = data.speed ? Math.round(data.speed * 1.852) : '-';
+
+    const innerHTML = `
+        <td>${callsign}</td>
+        <td>${typecode}</td>
+        <td>${alt}</td>
+        <td>${speed}</td>
+    `;
+
+    if (row) {
+        row.innerHTML = innerHTML;
+    } else {
+        row = document.createElement('tr');
+        row.id = `row-${data.icao}`;
+        row.innerHTML = innerHTML;
+        tbody.appendChild(row);
+    }
+}
+
+function removeDashboardRow(icao) {
+    const row = document.getElementById(`row-${icao}`);
+    if (row) {
+        row.remove();
+    }
+}
+
 const planes = {};
 const socket = new WebSocket('ws://' + window.location.host + '/ws');
 
@@ -61,6 +94,7 @@ socket.onmessage = function(event) {
             map.removeLayer(planes[data.icao]);
             delete planes[data.icao];
         }
+        removeDashboardRow(data.icao);
         return;
     }
 
@@ -102,4 +136,5 @@ socket.onmessage = function(event) {
 
         planes[data.icao] = marker;
     }
+    updateDashboard(data);
 };
