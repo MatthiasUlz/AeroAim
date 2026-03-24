@@ -7,20 +7,21 @@ body, html {
 
 #app-container {
     display: flex;
+    flex-direction: row;
     height: 100vh;
     width: 100vw;
 }
 
 #map { 
-    flex-grow: 1;
+    flex: 3;
     height: 100%;
 }
 
 #sidebar {
-    width: 350px;
+    flex: 1;
     background-color: #f8f9fa;
     border-left: 1px solid #ccc;
-    padding: 15px;
+    padding: 2vh 1.5vw;
     overflow-y: auto;
     box-sizing: border-box;
 }
@@ -38,10 +39,29 @@ body, html {
 
 #aircraft-table th, #aircraft-table td {
     text-align: left;
-    padding: 8px;
+    padding: 1vh 0.5vw;
     border-bottom: 1px solid #ddd;
 }
 
 #aircraft-table th {
     background-color: #e9ecef;
+}
+
+@media (max-width: 768px) {
+    #app-container {
+        /* Ab 768px Bildschirmbreite: Uebereinander stapeln */
+        flex-direction: column; 
+    }
+    
+    #map {
+        /* Karte bekommt oben 60% des Platzes */
+        flex: 3; 
+    }
+    
+    #sidebar {
+        /* Sidebar rutscht nach unten und bekommt 40% */
+        flex: 2; 
+        border-left: none;
+        border-top: 1px solid #ccc;
+    }
 }
