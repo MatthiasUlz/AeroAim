@@ -2,8 +2,8 @@ body, html {
     margin: 0; 
     padding: 0; 
     height: 100%;
-    font-family: sans-serif;
-}
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f1f5f9;}
 
 #app-container {
     display: flex;
@@ -15,36 +15,77 @@ body, html {
 #map { 
     flex: 3;
     height: 100%;
+    z-index: 1;
 }
 
 #sidebar {
     flex: 1;
-    background-color: #f8f9fa;
-    border-left: 1px solid #ccc;
+    background-color: #1e293b;
+    color: #f8fafc;
     padding: 2vh 1.5vw;
     overflow-y: auto;
     box-sizing: border-box;
+    box-shadow: -4px 0 15px rgba(0, 0, 0, 0.1);
+    z-index: 2;
 }
 
 #sidebar h2 {
     margin-top: 0;
     font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 20px;
 }
 
 #aircraft-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9rem;
+    background-color: #ffffff;
+    color: #334155;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
 #aircraft-table th, #aircraft-table td {
     text-align: left;
     padding: 1vh 0.5vw;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid #f1f5f9;
 }
 
 #aircraft-table th {
-    background-color: #e9ecef;
+    background-color: #f8fafc;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 0px solid #e2e8f0;
+}
+
+#aircraft-table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+#aircraft-table tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+#aircraft-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Costum Scrollbar for Sidebar*/
+#sidebar::-webkit-scrollbar {
+    width: 8px;
+}
+#sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+#sidebar::-webkit-scrollbar-thumb {
+    background-color: #475569;
+    border-radius: 10px;
 }
 
 @media (max-width: 768px) {
@@ -61,7 +102,6 @@ body, html {
     #sidebar {
         /* Sidebar rutscht nach unten und bekommt 40% */
         flex: 2; 
-        border-left: none;
-        border-top: 1px solid #ccc;
+        box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.1);
     }
 }
