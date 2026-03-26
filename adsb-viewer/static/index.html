@@ -7,7 +7,26 @@
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-    <div id="map"></div>
+    <div id="app-container">
+        <div id="map"></div>
+        
+        <div id="sidebar">
+            <h2>Active Aircraft</h2>
+            <table id="aircraft-table">
+                <thead>
+                    <tr>
+                        <th>Callsign</th>
+                        <th>Typ</th>
+                        <th>Alt (m)</th>
+                        <th>Spd (km/h)</th>
+                    </tr>
+                </thead>
+                <tbody id="aircraft-list">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="/static/js/map.js"></script>
 </body>
