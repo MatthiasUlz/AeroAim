@@ -88,6 +88,11 @@ body, html {
     border-radius: 10px;
 }
 
+/* Gleitende Rotationen für Flugzeuge */
+.custom-plane-icon div {
+    transition: transform 0.5s ease-out;
+}
+
 @media (max-width: 768px) {
     #app-container {
         /* Ab 768px Bildschirmbreite: Uebereinander stapeln */
