@@ -27,7 +27,9 @@ body, html {
     right: 20px;
     width: 350px;
     max-height: calc(100vh - 40px);
-    background-color: #1e293b;
+    background-color: rgba(30, 41, 59, 0.75);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     color: #f8fafc;
     padding: 2vh 1.5vw;
     overflow-y: auto;
